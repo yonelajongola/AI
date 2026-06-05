@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodie Bar Dashboard Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page-portal">
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+
+  <main class="layout">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Welcome Back</p>
+        <h1>Foodie Bar<br />Dashboard Portal</h1>
+        <p class="subtitle">Pick your role and get a focused workspace for the shift ahead, with less noise and clearer priorities.</p>
+      </div>
+    </header>
+
+    <section class="panel summary-panel">
+      <div class="summary-grid">
+        <div>
+          <p class="eyebrow">Quick Start</p>
+          <h3 class="summary-title" id="portalSummaryTitle">Choose the dashboard that matches what you need to do now.</h3>
+          <p class="summary-text" id="portalSummaryText">Each workspace is organized around role outcomes, not generic metrics, so you can move faster and make clearer decisions.</p>
+        </div>
+        <ul class="summary-list" id="portalSummaryList">
+          <li>Owner: strategy, performance, and risk.</li>
+          <li>Worker: execution, tasks, and live floor flow.</li>
+          <li>Manager roles: staffing, approvals, and escalations.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="grid-two role-grid">
+      <article class="panel role-card" data-role="owner">
+        <div class="panel-head">
+          <h3>Owner Dashboard</h3>
+          <p>Big-picture business decisions</p>
+        </div>
+        <ul class="queue">
+          <li><strong>Track revenue and margin trends</strong></li>
+          <li><strong>Spot inventory and staffing risks early</strong></li>
+          <li><strong>Review recommendations and exceptions</strong></li>
+        </ul>
+        <a class="btn btn-primary role-btn" href="owner.html">Open Owner Dashboard</a>
+      </article>
+
+      <article class="panel role-card" data-role="worker">
+        <div class="panel-head">
+          <h3>Worker Dashboard</h3>
+          <p>Live floor execution</p>
+        </div>
+        <ul class="queue">
+          <li><strong>See live kitchen and table updates</strong></li>
+          <li><strong>Stay on top of priority tasks</strong></li>
+          <li><strong>Follow your role-specific checklist</strong></li>
+        </ul>
+        <a class="btn btn-primary role-btn" href="worker.html">Open Worker Dashboard</a>
+      </article>
+
+      <article class="panel role-card" data-role="manager">
+        <div class="panel-head">
+          <h3>Manager Dashboard</h3>
+          <p>Shift oversight and team coordination</p>
+        </div>
+        <ul class="queue">
+          <li><strong>Balance coverage and breaks</strong></li>
+          <li><strong>Handle incidents and bottlenecks quickly</strong></li>
+          <li><strong>Approve requests and coach the team</strong></li>
+        </ul>
+        <a class="btn btn-primary role-btn" href="manager.html">Open Manager Dashboard</a>
+      </article>
+
+      <article class="panel role-card" data-role="assistant-manager">
+        <div class="panel-head">
+          <h3>Assistant Manager Dashboard</h3>
+          <p>Execution and escalation follow-through</p>
+        </div>
+        <ul class="queue">
+          <li><strong>Resolve floor escalations in real time</strong></li>
+          <li><strong>Keep sections ready for service</strong></li>
+          <li><strong>Support handovers and training</strong></li>
+        </ul>
+        <a class="btn btn-primary role-btn" href="assistant-manager.html">Open Assistant Manager Dashboard</a>
+      </article>
+    </section>
+  </main>
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    var _session = window.ForkAuth.requireAuth(null);
+    if (_session) {
+      var summaryTitle = document.getElementById("portalSummaryTitle");
+      var summaryText = document.getElementById("portalSummaryText");
+      var summaryList = document.getElementById("portalSummaryList");
+      var cards = document.querySelectorAll(".role-card");
+      var roleCopy = {
+        owner: {
+          title: "Your owner dashboard is assigned to this login.",
+          text: "This account is configured for business-wide visibility, strategic decisions, and operational risk review.",
+          bullets: [
+            "Revenue, margin, and performance trends.",
+            "Inventory and staffing risk visibility.",
+            "Executive-level recommendations and exceptions."
+          ]
+        },
+        worker: {
+          title: "Your worker dashboard is assigned to this login.",
+          text: "This account is configured for live floor execution, task follow-through, and shift priorities.",
+          bullets: [
+            "Kitchen and table updates in real time.",
+            "Role-specific tasks and checklist items.",
+            "Fast visibility into what needs action now."
+          ]
+        },
+        manager: {
+          title: "Your manager dashboard is assigned to this login.",
+          text: "This account is configured for shift leadership, staffing balance, approvals, and escalation handling.",
+          bullets: [
+            "Coverage, bottlenecks, and coaching priorities.",
+            "Approvals and live coordination across the team.",
+            "Operational oversight during active service."
+          ]
+        },
+        "assistant-manager": {
+          title: "Your assistant manager dashboard is assigned to this login.",
+          text: "This account is configured for execution follow-through, section readiness, and floor escalations.",
+          bullets: [
+            "Real-time issue handling and handover support.",
+            "Section readiness and execution tracking.",
+            "Support for service continuity across the floor."
+          ]
+        }
+      };
+      var activeCopy = roleCopy[_session.role];
+
+      window.ForkAuth.renderLogoutBar(_session);
+
+      cards.forEach(function (card) {
+        card.style.display = card.getAttribute("data-role") === _session.role ? "grid" : "none";
+      });
+
+      if (activeCopy) {
+        summaryTitle.textContent = activeCopy.title;
+        summaryText.textContent = activeCopy.text;
+        summaryList.textContent = "";
+        activeCopy.bullets.forEach(function (bullet) {
+          var li = document.createElement("li");
+          li.textContent = bullet;
+          summaryList.appendChild(li);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

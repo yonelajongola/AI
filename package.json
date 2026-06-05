@@ -1,0 +1,25 @@
+{
+  "name": "fork-flame-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "start:env": "node --env-file=.env server.js",
+    "dev": "node --env-file=.env.local server.js",
+    "validate": "node --check server.js && node --check realtime-data.js && node --check dashboard/login.js && node --check dashboard/dashboard.js",
+    "automation:provision": "bash scripts/provision-infrastructure.sh",
+    "automation:migrate": "bash scripts/migrate-data.sh",
+    "automation:backup": "bash scripts/backup-restore.sh backup",
+    "automation:e2e": "bash scripts/e2e-tests.sh",
+    "automation:run": "bash scripts/full-automation.sh"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.5.0",
+    "@azure/keyvault-secrets": "^4.9.0",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "mongodb": "^7.2.0",
+    "openai": "^6.38.0"
+  }
+}

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Supervisor Dashboard | Foodie Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ══ Supervisor-specific component styles ══════════════════ */
+
+    .sup-shift-timer {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      margin-top: 10px;
+    }
+    .sup-shift-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      opacity: 0.55;
+    }
+    .sup-shift-countdown {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: rgba(220,126,54,0.95);
+      letter-spacing: 0.04em;
+      line-height: 1;
+    }
+    .sup-shift-sublabel {
+      font-size: 0.65rem;
+      opacity: 0.45;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Command bar */
+    .sup-command-bar { padding: 14px 22px; }
+    .sup-command-bar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    .sup-command-bar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+    }
+    .sup-command-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sup-last-refresh {
+      font-size: 0.65rem;
+      font-weight: 400;
+      opacity: 0.45;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    /* Pulse indicator */
+    .pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(61,191,130,0.9);
+      box-shadow: 0 0 0 0 rgba(61,191,130,0.5);
+      animation: pulseRing 2s ease infinite;
+    }
+    .pulse-dot.offline { background: rgba(220,80,60,0.8); animation: none; }
+    @keyframes pulseRing {
+      0%   { box-shadow: 0 0 0 0   rgba(61,191,130,0.5); }
+      60%  { box-shadow: 0 0 0 6px rgba(61,191,130,0); }
+      100% { box-shadow: 0 0 0 0   rgba(61,191,130,0); }
+    }
+
+    /* Quick action buttons */
+    .sup-quick-btn { font-size: 0.75rem; padding: 7px 14px; height: auto; }
+    .btn-warn {
+      background: rgba(220,126,54,0.12);
+      border: 1px solid rgba(220,126,54,0.35);
+      color: rgba(220,126,54,0.95);
+    }
+    .btn-warn:hover { background: rgba(220,126,54,0.22); }
+
+    /* Staff status board */
+    .sup-status-board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 6px 0 4px;
+    }
+    .sup-status-card {
+      flex: 1 1 160px;
+      max-width: 200px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(201,169,110,0.12);
+      background: rgba(201,169,110,0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sup-status-card-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      opacity: 0.5;
+    }
+    .sup-status-card-count { font-size: 1.9rem; font-weight: 600; line-height: 1; }
+    .sup-status-card-count.active  { color: rgba(61,191,130,0.9); }
+    .sup-status-card-count.onbreak { color: rgba(201,169,110,0.9); }
+    .sup-status-card-count.late    { color: rgba(220,80,60,0.9); }
+    .sup-status-card-count.absent  { color: rgba(150,80,200,0.9); }
+    .sup-status-card-sub { font-size: 0.7rem; opacity: 0.5; }
+
+    /* Escalation list */
+    .sup-escalation-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sup-escalation-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .sup-escalation-item::before {
+      content: '';
+      display: block;
+      width: 4px;
+      min-height: 36px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .sup-escalation-item.critical {
+      background: rgba(220,60,50,0.08);
+      border: 1px solid rgba(220,60,50,0.25);
+    }
+    .sup-escalation-item.critical::before { background: rgba(220,60,50,0.8); }
+    .sup-escalation-item.warning {
+      background: rgba(220,126,54,0.08);
+      border: 1px solid rgba(220,126,54,0.25);
+    }
+    .sup-escalation-item.warning::before  { background: rgba(220,126,54,0.8); }
+    .sup-escalation-item.info {
+      background: rgba(201,169,110,0.06);
+      border: 1px solid rgba(201,169,110,0.15);
+    }
+    .sup-escalation-item.info::before     { background: rgba(201,169,110,0.5); }
+    .sup-escalation-item.resolved {
+      background: rgba(61,191,130,0.05);
+      border: 1px solid rgba(61,191,130,0.15);
+      opacity: 0.55;
+    }
+    .sup-escalation-item.resolved::before { background: rgba(61,191,130,0.6); }
+    .sup-esc-content { flex: 1; }
+    .sup-esc-meta { font-size: 0.7rem; opacity: 0.5; margin-top: 3px; }
+    .sup-esc-resolve-btn {
+      background: none;
+      border: 1px solid rgba(201,169,110,0.2);
+      border-radius: 4px;
+      color: rgba(201,169,110,0.7);
+      font-size: 0.68rem;
+      padding: 3px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .sup-esc-resolve-btn:hover { border-color: rgba(61,191,130,0.5); color: rgba(61,191,130,0.9); }
+    .sup-escalation-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Table filters */
+    .sup-filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 10px 0 14px;
+      font-size: 0.75rem;
+    }
+    .sup-filter-label { opacity: 0.55; white-space: nowrap; }
+    .sup-filter-select {
+      background: rgba(20,20,22,0.7);
+      border: 1px solid rgba(201,169,110,0.2);
+      border-radius: 4px;
+      color: rgba(201,169,110,0.9);
+      font-family: 'Sora', sans-serif;
+      font-size: 0.74rem;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .sup-filter-select:focus {
+      outline: 2px solid rgba(201,169,110,0.35);
+      outline-offset: 1px;
+    }
+    .sup-table-count { font-size: 0.7rem; opacity: 0.45; margin-top: 8px; text-align: right; }
+
+    /* Handover block */
+    .sup-handover-block { display: flex; flex-direction: column; gap: 10px; }
+    .sup-handover-textarea {
+      width: 100%;
+      background: rgba(20,20,22,0.7);
+      border: 1px solid rgba(201,169,110,0.18);
+      border-radius: 6px;
+      color: rgba(201,169,110,0.9);
+      font-family: 'Sora', sans-serif;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      padding: 12px 14px;
+      resize: vertical;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+    .sup-handover-textarea:focus { outline: none; border-color: rgba(201,169,110,0.45); }
+    .sup-handover-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sup-char-count { font-size: 0.68rem; opacity: 0.4; }
+    .sup-handover-btns { display: flex; gap: 8px; }
+
+    /* Action log */
+    .action-log-list { list-style: none; padding: 0; margin: 0; }
+    .action-log-list li {
+      padding: 7px 0;
+      font-size: 0.8rem;
+      border-bottom: 1px solid rgba(201,169,110,0.07);
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+    }
+    .action-log-list li:last-child { border-bottom: none; }
+    .log-time {
+      font-size: 0.68rem;
+      opacity: 0.45;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .log-cat {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .log-cat.info   { background: rgba(201,169,110,0.12); color: rgba(201,169,110,0.8); }
+    .log-cat.alert  { background: rgba(220,126,54,0.15);  color: rgba(220,126,54,0.9); }
+    .log-cat.action { background: rgba(61,191,130,0.12);  color: rgba(61,191,130,0.85); }
+    .log-cat.system { background: rgba(100,100,130,0.18); color: rgba(180,180,210,0.7); }
+
+    /* Feature grid */
+    .supervisor-feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .supervisor-feature-card {
+      background: rgba(201,169,110,0.04);
+      border: 1px solid rgba(201,169,110,0.1);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .supervisor-feature-card h4 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.55;
+      margin: 0 0 8px;
+    }
+    .supervisor-feature-card ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      opacity: 0.8;
+    }
+    .supervisor-feature-card ul li::before { content: '›  '; opacity: 0.4; }
+
+    /* Row action button in schedule table */
+    .sup-row-action-btn {
+      background: none;
+      border: 1px solid rgba(201,169,110,0.18);
+      border-radius: 3px;
+      color: rgba(201,169,110,0.6);
+      font-size: 0.65rem;
+      padding: 3px 7px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .sup-row-action-btn:hover { border-color: rgba(220,126,54,0.5); color: rgba(220,126,54,0.9); }
+
+    @media (max-width: 640px) {
+      .sup-command-bar-inner { flex-direction: column; align-items: flex-start; }
+      .sup-shift-timer { align-items: flex-start; }
+      .sup-shift-countdown { font-size: 1.2rem; }
+      .sup-filter-row { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body class="page-supervisor page-portal">
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+
+  <main class="layout">
+
+    <!-- ── Header ─────────────────────────────────────────── -->
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Workforce Control Dashboard</p>
+        <h1>FOODIEBAR OPERATIONS LEAD</h1>
+        <p class="subtitle">Monitor shifts, staff distribution and real-time workforce state across all departments.</p>
+        <p class="meta" id="mainEmailText" style="margin-top:10px;">Session: loading…</p>
+      </div>
+      <div class="hero-actions">
+        <span class="view-badge" id="roleBadge">Loading…</span>
+        <div class="sup-shift-timer" id="shiftTimerBlock" aria-live="polite" aria-label="Current shift and countdown to shift change">
+          <span class="sup-shift-label" id="currentShiftLabel">Detecting shift…</span>
+          <span class="sup-shift-countdown" id="shiftCountdown">--:--:--</span>
+          <span class="sup-shift-sublabel">until shift change</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── KPI Grid ────────────────────────────────────────── -->
+    <section class="kpis" id="kpiGrid" aria-label="Key performance indicators"></section>
+
+    <!-- ── Operational Command Bar ─────────────────────────── -->
+    <section class="panel sup-command-bar" aria-label="Quick operational actions">
+      <div class="sup-command-bar-inner">
+        <div class="sup-command-bar-title">
+          <span class="pulse-dot" id="livePulseDot" title="Live data connection" aria-hidden="true"></span>
+          <span>Operations Control</span>
+          <span class="sup-last-refresh" id="lastRefreshLabel">Last updated: —</span>
+        </div>
+        <div class="sup-command-buttons">
+          <button class="btn btn-ghost sup-quick-btn" id="btnRefreshNow"     type="button">&#8635; Refresh Now</button>
+          <button class="btn btn-warn  sup-quick-btn" id="btnFlagGap"        type="button">&#9888; Flag Coverage Gap</button>
+          <button class="btn btn-ghost sup-quick-btn" id="btnRequestCover"   type="button">&#43; Request Cover</button>
+          <button class="btn btn-ghost sup-quick-btn" id="btnMarkResolved"   type="button">&#10003; Mark Resolved</button>
+          <button class="btn btn-ghost sup-quick-btn" id="btnExportHandover" type="button">&#11015; Export Handover</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── AI Command Centre + Intelligence Matrix ─────────── -->
+    <section class="ai-role-grid">
+      <article class="panel role-ai-panel">
+        <div class="panel-head role-ai-head">
+          <div>
+            <h3>Supervisor AI Command Centre</h3>
+            <p>Live workforce prediction, staffing optimisation, and shift-balancing guidance</p>
+          </div>
+          <span class="role-ai-statuspill" id="supervisorAiStatus">Checking</span>
+        </div>
+        <div class="role-ai-actions">
+          <button class="btn btn-primary role-ai-trigger" id="supervisorAiTrigger" type="button">Generate Live AI Insight</button>
+          <button class="btn btn-ghost" id="supervisorPowerBiExportBtn" type="button">Export Power BI Summary</button>
+        </div>
+        <pre class="role-ai-response pending" id="supervisorAiResponse">Checking Azure OpenAI availability for supervisor guidance.</pre>
+      </article>
+
+      <article class="panel role-ai-guide-panel">
+        <div class="panel-head role-ai-head">
+          <div>
+            <h3>Workforce Intelligence Matrix</h3>
+            <p>Mapped supervisor capabilities for AI, real-time operations, and security scope</p>
+          </div>
+        </div>
+        <div class="supervisor-feature-grid">
+          <article class="supervisor-feature-card">
+            <h4>AI Features</h4>
+            <ul id="supervisorAiFeaturesList"></ul>
+          </article>
+          <article class="supervisor-feature-card">
+            <h4>Real-Time Features</h4>
+            <ul id="supervisorRealtimeFeaturesList"></ul>
+          </article>
+          <article class="supervisor-feature-card">
+            <h4>Azure Services</h4>
+            <ul id="supervisorAzureServicesList"></ul>
+          </article>
+          <article class="supervisor-feature-card">
+            <h4>Security Scope</h4>
+            <ul id="supervisorSecurityFeaturesList"></ul>
+          </article>
+          <article class="supervisor-feature-card">
+            <h4>Dashboard Focus</h4>
+            <ul id="supervisorDashboardFocusList"></ul>
+          </article>
+        </div>
+      </article>
+    </section>
+
+    <!-- ── Charts Row ──────────────────────────────────────── -->
+    <section class="grid-two supervisor-chart-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Employees per Shift</h3>
+          <p>Full-operation headcount by shift period — live from API</p>
+        </div>
+        <canvas id="shiftChart" height="150"></canvas>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Staff per Department</h3>
+          <p>Current shift — department breakdown</p>
+        </div>
+        <canvas id="deptChart" height="150"></canvas>
+      </article>
+    </section>
+
+    <!-- ── Coverage Heatmap + Live Operations Feed ─────────── -->
+    <section class="grid-two supervisor-chart-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Coverage Heatmap</h3>
+          <p>Department × shift distribution — colour-coded by threshold</p>
+        </div>
+        <div class="staff-table-wrap">
+          <table class="staff-table" aria-label="Coverage heatmap">
+            <thead>
+              <tr>
+                <th>Department</th>
+                <th>Day</th>
+                <th>Evening</th>
+                <th>Night</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="coverageHeatmapBody">
+              <tr><td colspan="5">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Live Operations Feed</h3>
+          <p>Real-time workforce signals and escalation triggers</p>
+        </div>
+        <ul class="notice-list" id="supervisorLiveFeedList" aria-live="polite">
+          <li>Building live feed…</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ── Staff Status Board ──────────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Staff Status Board</h3>
+        <p>At-a-glance on-duty workforce state for the current shift</p>
+      </div>
+      <div class="sup-status-board" id="staffStatusBoard" role="list" aria-label="Staff status summary">
+        <p style="opacity:.5;padding:12px 0;">Loading staff status…</p>
+      </div>
+    </section>
+
+    <!-- ── Active Escalations ─────────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Active Escalations</h3>
+        <p>Coverage gaps, staffing alerts, and incidents requiring supervisor action</p>
+        <span class="role-ai-statuspill" id="escalationCountPill" aria-live="polite">0 active</span>
+      </div>
+      <ul class="sup-escalation-list" id="escalationList" aria-live="polite">
+        <li class="sup-escalation-item info">
+          <div class="sup-esc-content">No active escalations. All departments within operational threshold.</div>
+        </li>
+      </ul>
+      <div class="sup-escalation-actions">
+        <button class="btn btn-warn  sup-quick-btn" id="btnRaiseEscalation" type="button">&#43; Raise Escalation</button>
+        <button class="btn btn-ghost sup-quick-btn" id="btnClearResolved"   type="button">Clear Resolved</button>
+      </div>
+    </section>
+
+    <!-- ── Live Shift Schedule ─────────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Live Shift Schedule</h3>
+        <p>All staff — filterable by shift, department, and status</p>
+      </div>
+      <div class="sup-filter-row" role="group" aria-label="Table filters">
+        <label for="shiftFilterSelect" class="sup-filter-label">Shift:</label>
+        <select id="shiftFilterSelect" class="sup-filter-select">
+          <option value="all">All Shifts</option>
+          <option value="Day">Day</option>
+          <option value="Evening">Evening</option>
+          <option value="Night">Night</option>
+        </select>
+
+        <label for="deptFilterSelect" class="sup-filter-label">Department:</label>
+        <select id="deptFilterSelect" class="sup-filter-select">
+          <option value="all">All Departments</option>
+        </select>
+
+        <label for="statusFilterSelect" class="sup-filter-label">Status:</label>
+        <select id="statusFilterSelect" class="sup-filter-select">
+          <option value="all">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="On Break">On Break</option>
+          <option value="Late">Late</option>
+        </select>
+      </div>
+      <div class="staff-table-wrap">
+        <table class="staff-table" aria-label="Live shift schedule">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Department</th>
+              <th>Shift</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="shiftScheduleBody">
+            <tr><td colspan="6">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sup-table-count" id="shiftTableCount" aria-live="polite"></p>
+    </section>
+
+    <!-- ── Understaffed Alerts ─────────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Understaffed Alerts</h3>
+        <p>Departments below minimum coverage threshold for the active shift</p>
+      </div>
+      <ul class="notice-list" id="understaffedAlerts" aria-live="polite">
+        <li>Loading coverage data…</li>
+      </ul>
+    </section>
+
+    <!-- ── Shift Handover Notes ───────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Shift Handover Notes</h3>
+        <p>Record end-of-shift observations for the incoming Operations Lead</p>
+      </div>
+      <div class="sup-handover-block">
+        <textarea
+          id="handoverTextarea"
+          class="sup-handover-textarea"
+          rows="5"
+          maxlength="1200"
+          placeholder="e.g. Kitchen understaffed on evening — 2 call-outs. Escalated to manager. Grill covered by Alex. No incidents. Check fridges on handover."
+          aria-label="Shift handover notes"
+        ></textarea>
+        <div class="sup-handover-footer">
+          <span class="sup-char-count" id="handoverCharCount">0 / 1200</span>
+          <div class="sup-handover-btns">
+            <button class="btn btn-ghost   sup-quick-btn" id="btnSaveHandover"   type="button">Save Draft</button>
+            <button class="btn btn-primary sup-quick-btn" id="btnSubmitHandover" type="button">&#11015; Submit Handover</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Action Log ─────────────────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Action Log</h3>
+        <p>Timestamped audit trail of all operations actions this session</p>
+      </div>
+      <ul class="action-log-list" id="supervisorActionLog" aria-live="polite">
+        <li>No actions recorded yet.</li>
+      </ul>
+      <button class="btn btn-ghost sup-quick-btn" id="btnClearLog" type="button" style="margin-top:12px;">Clear Log</button>
+    </section>
+
+    <!-- ── Access Control ─────────────────────────────────── -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Access Control</h3>
+        <p>Role-scoped visibility and operational boundaries</p>
+      </div>
+      <ul class="notice-list">
+        <li>Workforce distribution, shift coverage, and department staffing are visible in this view.</li>
+        <li>No salary, payroll, or financial data is accessible to the Supervisor role.</li>
+        <li>No HR actions, payroll edits, or management controls are available here.</li>
+        <li>Shift schedule reflects all active staff; cross-shift historical reporting requires manager access.</li>
+        <li>All escalations and quick actions are logged per session for operational audit purposes.</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(["worker"]);</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="supervisor-dashboard.js"></script>
+</body>
+</html>

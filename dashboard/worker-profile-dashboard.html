@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Worker Dashboard | Foodie Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page-worker-profile page-portal">
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+
+  <main class="layout">
+
+    <header class="hero">
+      <div>
+        <p class="eyebrow" id="viewEyebrow">Loading...</p>
+        <h1 id="viewTitle">FOODIEBAR DASHBOARD</h1>
+        <p class="subtitle" id="viewSubtitle">Loading your workspace...</p>
+        <p class="meta" id="mainEmailText" style="margin-top:10px;">Session: loading...</p>
+      </div>
+      <div class="hero-actions">
+        <span class="view-badge" id="roleBadge">Loading...</span>
+      </div>
+    </header>
+
+    <!-- KPIs: injected per profile -->
+    <section class="kpis" id="kpiGrid"></section>
+
+    <section class="ai-role-grid">
+      <article class="panel role-ai-panel">
+        <div class="panel-head role-ai-head">
+          <div>
+            <h3>Role AI Command Center</h3>
+            <p id="roleAiCaption">Use Azure OpenAI to turn live role metrics into operational guidance.</p>
+          </div>
+          <span class="role-ai-statuspill" id="roleAiStatus">Checking...</span>
+        </div>
+        <div class="role-ai-actions">
+          <button class="btn btn-primary role-ai-trigger" id="roleAiGenerateBtn" type="button" disabled>Generate Live AI Response</button>
+        </div>
+        <pre class="role-ai-response pending" id="roleAiResponse">Waiting for Azure OpenAI status...</pre>
+      </article>
+
+      <article class="panel role-ai-guide-panel">
+        <div class="panel-head">
+          <h3>Azure OpenAI Connection</h3>
+          <p>How FoodieBar gets role-aware live AI responses</p>
+        </div>
+        <ul class="role-ai-guide" id="roleAiGuide">
+          <li>Loading Azure OpenAI setup guide...</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- Profile-specific sections: built by JS -->
+    <div id="profileSections"></div>
+
+    <!-- Payslip: shown only for qualifying profiles -->
+    <section class="panel" id="payslipPanel" hidden>
+      <div class="panel-head">
+        <h3>My Payslip</h3>
+        <p>Current month earnings summary</p>
+      </div>
+      <div id="payslipSummaryContent">
+        <p class="meta">Fetching payslip data...</p>
+      </div>
+    </section>
+
+    <!-- Action log -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Action Log</h3>
+        <p>Dashboard actions this session</p>
+      </div>
+      <ul class="action-log-list" id="workerProfileActionLog">
+        <li>No actions recorded yet.</li>
+      </ul>
+    </section>
+
+    <!-- Access notice -->
+    <section class="panel">
+      <div class="panel-head">
+        <h3>Access</h3>
+        <p>What this dashboard shows</p>
+      </div>
+      <ul class="notice-list" id="accessNoticeList">
+        <li>Loading...</li>
+      </ul>
+    </section>
+
+  <div id="menuAiPanel"></div>
+
+  </main>
+
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(["worker"]);</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="worker-profile-dashboard.js"></script>
+  <script src="menu-ai.js"></script>
+</body>
+</html>

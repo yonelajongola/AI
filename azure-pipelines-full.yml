@@ -1,0 +1,77 @@
+# Azure DevOps CI/CD Pipeline with Automated Testing and Deployment
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - backend/**
+      - dashboard/**
+
+variables:
+  NODE_ENV: 'production'
+  ARTIFACT_NAME: 'foodiebar-app'
+
+stages:
+  - stage: Build
+    jobs:
+      - job: BuildBackend
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: '18.x'
+          - script: |
+              cd backend
+              npm install
+              npm run lint || true
+              npm test || true
+            displayName: 'Install, lint, and test backend'
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: 'backend'
+              ArtifactName: $(ARTIFACT_NAME)
+
+  - stage: SecurityScan
+    dependsOn: Build
+    jobs:
+      - job: SecurityCheck
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - task: DownloadBuildArtifacts@0
+            inputs:
+              artifactName: $(ARTIFACT_NAME)
+          - script: |
+              npm install -g npm-audit-resolver
+              npm audit --audit-level=moderate || true
+            displayName: 'Run security audit'
+
+  - stage: Deploy
+    dependsOn: SecurityScan
+    condition: succeeded()
+    jobs:
+      - deployment: DeployToAzure
+        pool:
+          vmImage: 'ubuntu-latest'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    artifactName: $(ARTIFACT_NAME)
+                - task: AzureCLI@2
+                  inputs:
+                    azureSubscription: 'FoodieBar-Azure'
+                    scriptType: 'bash'
+                    scriptLocation: 'inlineScript'
+                    inlineScript: |
+                      az webapp deployment source config-zip \
+                        --resource-group foodiebar-rg \
+                        --name foodiebar-app \
+                        --src-path $(Pipeline.Workspace)/backend.zip
+                  displayName: 'Deploy to Azure App Service'

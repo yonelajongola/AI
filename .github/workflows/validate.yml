@@ -1,0 +1,58 @@
+name: Validate Repository
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate shell scripts syntax
+        run: |
+          set -euo pipefail
+          if ls scripts/*.sh >/dev/null 2>&1; then
+            for f in scripts/*.sh; do
+              echo "Checking $f"
+              bash -n "$f"
+            done
+          else
+            echo "No shell scripts found in scripts/."
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate server.js syntax
+        run: node --check server.js
+
+      - name: Validate local markdown links
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(README.md *.md)
+          failed=0
+          for f in "${files[@]}"; do
+            [[ -f "$f" ]] || continue
+            echo "Checking links in $f"
+            while IFS= read -r link; do
+              target="${link%%#*}"
+              if [[ -n "$target" && "$target" != http* && "$target" != mailto:* ]]; then
+                if [[ ! -e "$target" ]]; then
+                  echo "Broken local link in $f -> $target"
+                  failed=1
+                fi
+              fi
+            done < <(grep -oE '\]\(([^)]+)\)' "$f" | sed -E 's/^\]\(([^)]+)\)$/\1/')
+          done
+          if [[ "$failed" -ne 0 ]]; then
+            exit 1
+          fi

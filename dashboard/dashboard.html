@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foodie Bar | Role Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="page-portal">
+  <div class="bg-glow bg-glow-a"></div>
+  <div class="bg-glow bg-glow-b"></div>
+
+  <main class="layout">
+    <header class="hero">
+      <div>
+        <p class="eyebrow" id="viewEyebrow">Role-Based View</p>
+        <h1 id="viewTitle">Foodie Bar<br />Dashboard</h1>
+        <p class="subtitle" id="viewSubtitle">Loading role-scoped insights and actions.</p>
+        <p class="meta" id="mainEmailText" style="margin-top:10px;">Main email: loading...</p>
+      </div>
+      <div class="hero-actions">
+        <span class="view-badge" id="roleBadge">Loading...</span>
+      </div>
+    </header>
+
+    <section class="panel summary-panel">
+      <div class="summary-grid">
+        <div>
+          <p class="eyebrow">Security Scope</p>
+          <h3 class="summary-title" id="scopeTitle">Your access is role-aware.</h3>
+          <p class="summary-text" id="scopeText">Only relevant KPIs, records, and actions are shown for your role.</p>
+        </div>
+        <ul class="summary-list" id="scopeBullets"></ul>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3>My Profile</h3>
+        <p id="profileSource">Azure directory</p>
+      </div>
+      <ul class="queue" id="profileList">
+        <li>
+          <div>
+            <strong>Loading profile...</strong>
+            <div class="meta">Fetching from secure profile API</div>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="kpis" id="kpiGrid"></section>
+
+    <section class="grid-two">
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Operational Charts</h3>
+          <p>Role-relevant distribution</p>
+        </div>
+        <div class="chart-grid" id="chartGrid"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <h3>Key Actions</h3>
+          <p>Priority workflow</p>
+        </div>
+        <ul class="quick-actions" id="actionList"></ul>
+      </article>
+    </section>
+
+    <section class="panel" id="filterPanel" hidden>
+      <div class="panel-head">
+        <h3>Filters</h3>
+        <p>Department, role, and shift</p>
+      </div>
+      <div class="staff-filters">
+        <label>
+          Department
+          <select id="departmentFilter">
+            <option value="">All departments</option>
+          </select>
+        </label>
+        <label>
+          Role
+          <select id="roleFilter">
+            <option value="">All roles</option>
+          </select>
+        </label>
+        <label>
+          Shift
+          <select id="shiftFilter">
+            <option value="">All shifts</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="panel" id="employeesPanel" hidden>
+      <div class="panel-head">
+        <h3>Employee Records</h3>
+        <p>Role-scoped visibility</p>
+      </div>
+      <div class="staff-table-wrap">
+        <table class="staff-table" aria-label="Employee records">
+          <thead id="employeesHead"></thead>
+          <tbody id="employeesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="payslipsPanel" hidden>
+      <div class="panel-head">
+        <h3>Payslips</h3>
+        <p>Access controlled by role</p>
+      </div>
+      <div class="staff-table-wrap">
+        <table class="staff-table" aria-label="Payslips">
+          <thead id="payslipsHead"></thead>
+          <tbody id="payslipsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="noticePanel" hidden>
+      <div class="panel-head">
+        <h3>Security Notices</h3>
+        <p>Data access reminders</p>
+      </div>
+      <ul class="notice-list" id="noticeList"></ul>
+    </section>
+  </main>
+
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(null);</script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

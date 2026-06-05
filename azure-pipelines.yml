@@ -1,0 +1,35 @@
+# Azure DevOps Pipeline for FoodieBar Backend
+# Save as azure-pipelines.yml at repo root
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  NODE_ENV: 'production'
+
+steps:
+- task: NodeTool@0
+  inputs:
+    versionSpec: '18.x'
+  displayName: 'Install Node.js'
+
+- script: |
+    cd backend
+    npm install
+    npm test || echo "No tests yet"
+  displayName: 'Install dependencies and test'
+
+- script: |
+    cd backend
+    npm run build || echo "No build step yet"
+  displayName: 'Build backend'
+
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: 'backend'
+    ArtifactName: 'backend'
+    publishLocation: 'Container'

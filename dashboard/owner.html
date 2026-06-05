@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decision Intelligence | Foodie Bar Owner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #060402;
+      --surface:   #110D08;
+      --border:    rgba(195,135,58,0.16);
+      --green:     #2D8C5A;
+      --green-bg:  rgba(45,140,90,0.10);
+      --red:       #A83535;
+      --red-bg:    rgba(168,53,53,0.10);
+      --yellow:    #D07530;
+      --yellow-bg: rgba(208,117,48,0.10);
+      --blue:      #C98B3E;
+      --blue-bg:   rgba(195,135,58,0.10);
+      --purple:    #C98B3E;
+      --text:      #F2E8D5;
+      --muted:     #7A6858;
+      --dim:       #4A453E;
+      --radius:    12px;
+      --shadow:    0 4px 24px rgba(0,0,0,0.35);
+      --font:      'Sora', system-ui, sans-serif;
+      --mono:      'JetBrains Mono', monospace;
+    }
+
+    body {
+      font-family: var(--font);
+      background: radial-gradient(ellipse at 15% 0%, rgba(195,135,58,0.07) 0%, transparent 55%),radial-gradient(ellipse at 85% 100%, rgba(195,135,58,0.05) 0%, transparent 50%),linear-gradient(170deg, #0c0901 0%, #060402 60%, #040201 100%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    #logout-bar { background: #060402 !important; border-bottom: 1px solid var(--border) !important; }
+
+    .o-wrap { max-width: 1440px; margin: 0 auto; padding: 0 20px 40px; }
+
+    /* HEADER */
+    .o-header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+    .o-wordmark { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+    .o-wordmark span { color: #C98B3E; font-style:italic; }
+    .o-header-sub { font-size: 11px; color: var(--muted); margin-top: 3px; letter-spacing: 0.8px; text-transform: uppercase; }
+    .o-header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .o-slicer { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 13px; padding: 8px 12px; cursor: pointer; outline: none; }
+    .o-slicer:focus { border-color: #C98B3E; }
+    .o-icon-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; transition: color 0.2s, border-color 0.2s; }
+    .o-icon-btn:hover { color: #C98B3E; border-color: #C98B3E; }
+
+    /* KPI STRIP */
+    .o-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+    .o-kpi { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; border:1px solid rgba(195,135,58,0.10); transition:border-color 0.2s; }
+    .o-kpi:hover { border-color:rgba(195,135,58,0.24); }
+    .o-kpi-bar { height: 3px; width: 100%; opacity:0.85; }
+    .o-kpi-body { padding: 18px 18px 14px; }
+    .o-kpi-label { font-size:10.5px; text-transform:uppercase; letter-spacing:0.9px; color:rgba(195,135,58,0.65); margin-bottom:8px; font-weight:500; }
+    .o-kpi-value { font-size:2rem; font-weight:600; letter-spacing:-0.5px; margin-bottom:6px; font-family:var(--serif,'Cormorant Garamond',serif); color:#F2EDE4; line-height:1.1; }
+    .o-kpi-meta { margin-bottom: 12px; }
+    .o-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px; }
+    .pill-green  { background: var(--green-bg);  color: var(--green);  }
+    .pill-red    { background: var(--red-bg);    color: var(--red);    }
+    .pill-yellow { background: var(--yellow-bg); color: var(--yellow); }
+    .pill-blue   { background: var(--blue-bg);   color: #C98B3E;   }
+    .o-spark { height: 52px; }
+
+    /* CARD */
+    .o-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; border:1px solid rgba(195,135,58,0.08); }
+    .o-card-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+    .o-card-title { font-size:14px; font-weight:600; color:#F2EDE4; }
+    .o-card-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .o-insight { border-radius: 8px; padding: 9px 14px; font-size: 12px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .o-insight-blue   { background: rgba(195,135,58,0.08);  border: 1px solid rgba(195,135,58,0.22);  color: #C98B3E;   }
+    .o-insight-yellow { background: rgba(208,117,48,0.08);  border: 1px solid rgba(208,117,48,0.20);  color: var(--yellow); }
+
+    /* ANALYTICS */
+    .o-analytics { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 20px; }
+
+    /* STAFF + ALERTS */
+    .o-staff-alerts { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 20px; align-items: start; }
+    .o-staff-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* ALERTS */
+    .o-alerts { background: #0A0804; border-radius: var(--radius); border: 1px solid rgba(217,95,95,0.25); box-shadow: var(--shadow); padding: 20px; position: sticky; top: 20px; }
+    .o-alerts-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .o-alerts-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; flex: 1; }
+    .o-alert-badge { background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+    .o-alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .o-alert-item:last-of-type { border-bottom: none; }
+    .o-alert-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .o-alert-text { font-size: 13px; line-height: 1.4; }
+    .o-alert-time { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .o-staff-mini { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .o-count-big { font-size: 28px; font-weight: 700; margin: 4px 0 2px; }
+
+    /* BOTTOM */
+    .o-bottom { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+    /* WHAT-IF */
+    .o-slider-group { margin-bottom: 16px; }
+    .o-slider-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .o-slider-row strong { color: var(--text); font-weight: 600; }
+    input[type="range"] { width: 100%; accent-color: #C98B3E; cursor: pointer; }
+    .o-whatif-output { background: rgba(45,140,90,0.06); border: 1px solid rgba(45,140,90,0.18); border-radius: 8px; padding: 14px; margin-top: 16px; }
+    .o-whatif-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 4px 0; }
+    .o-whatif-val { font-size: 18px; font-weight: 700; color: var(--green); font-family: var(--mono); }
+
+    /* NARRATIVE */
+    .o-narrative-tag { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--purple); background: rgba(195,135,58,0.10); padding: 2px 9px; border-radius: 99px; margin-bottom: 14px; }
+    .o-narrative-text { font-size: 13px; line-height: 1.75; color: var(--muted); }
+    .o-narrative-text strong { color: var(--text); }
+
+    /* RISK */
+    .o-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-bottom: 8px; }
+    .o-section-label-red   { color: var(--red); }
+    .o-section-label-green { color: var(--green); }
+    .o-risk-list, .o-opp-list { list-style: none; margin-bottom: 14px; }
+    .o-risk-list li, .o-opp-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--border); color: var(--muted); line-height: 1.4; }
+    .o-risk-list li:last-child, .o-opp-list li:last-child { border-bottom: none; }
+    .o-divider { height: 1px; background: var(--border); margin: 8px 0 14px; }
+
+    /* CONTROL BAR */
+    .o-control-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 16px 20px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); flex-wrap: wrap; }
+    .o-control-label { font-size: 12px; color: var(--dim); margin-right: auto; font-family: var(--mono); }
+    .o-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 8px; font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.15s; }
+    .o-btn:hover { opacity: 0.85; }
+    .o-btn-primary { background: var(--blue);  color: #fff; }
+    .o-btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+    /* OWNER AI */
+    .o-ai-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .o-ai-status { display: inline-flex; align-items: center; justify-content: center; min-width: 108px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border); background: rgba(195,135,58,0.14); color: #D4943A; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .o-ai-status.live { background: rgba(45,140,90,0.14); border-color: rgba(45,140,90,0.28); color: #86ddb8; }
+    .o-ai-status.warn { background: rgba(208,117,48,0.14); border-color: rgba(208,117,48,0.28); color: #fcd34d; }
+    .o-ai-status.off  { background: rgba(168,53,53,0.14); border-color: rgba(168,53,53,0.25); color: #e8a4a4; }
+    .o-ai-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 12px; }
+    .o-ai-response { border: 1px solid var(--border); border-radius: 10px; background: rgba(10,8,4,0.65); color: var(--text); min-height: 138px; padding: 12px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+    .o-matrix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .o-matrix-card { border: 1px solid var(--border); border-radius: 10px; background: rgba(10,8,4,0.65); padding: 12px; }
+    .o-matrix-card h4 { margin: 0 0 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #D4943A; }
+    .o-matrix-card ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+    .o-matrix-card li { color: var(--muted); font-size: 12px; }
+
+    /* RESPONSIVE */
+    @media (max-width: 1100px) {
+      .o-kpis { grid-template-columns: repeat(2, 1fr); }
+      .o-analytics { grid-template-columns: 1fr; }
+      .o-staff-alerts { grid-template-columns: 1fr; }
+      .o-bottom { grid-template-columns: 1fr 1fr; }
+      .o-ai-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .o-kpis { grid-template-columns: 1fr 1fr; }
+      .o-staff-charts { grid-template-columns: 1fr; }
+      .o-bottom { grid-template-columns: 1fr; }
+      .o-kpi-value { font-size: 22px; }
+      .o-matrix-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 400px) { .o-kpis { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="o-wrap">
+
+    <!-- 1. HEADER -->
+    <header class="o-header">
+      <div>
+        <div class="o-wordmark" style="font-family:'Cormorant Garamond',serif;font-size:clamp(1.4rem,2vw,1.7rem);font-weight:600;letter-spacing:-0.01em;">Foodie<span style="color:#C98B3E;font-style:italic;">Bar</span></div>
+        <div class="o-header-sub">Executive Intelligence Dashboard</div>
+      </div>
+      <div class="o-header-controls">
+        <select id="dateSlicer" class="o-slicer" aria-label="Date range">
+          <option value="7">Last 7 Days</option>
+          <option value="14">Last 14 Days</option>
+          <option value="30" selected>Last 30 Days</option>
+          <option value="90">Last 90 Days</option>
+        </select>
+        <select id="shiftSlicer" class="o-slicer" aria-label="Shift filter">
+          <option value="">All Shifts</option>
+          <option value="morning">Morning</option>
+          <option value="day">Day</option>
+          <option value="evening">Evening</option>
+        </select>
+        <button id="refreshHeaderBtn" class="o-icon-btn" title="Refresh" aria-label="Refresh">&#8635;</button>
+      </div>
+    </header>
+
+    <!-- 2. KPI STRIP -->
+    <div class="o-kpis">
+      <div class="o-kpi">
+        <div class="o-kpi-bar" style="background:var(--green);"></div>
+        <div class="o-kpi-body">
+          <div class="o-kpi-label">Revenue</div>
+          <div class="o-kpi-value" id="kpiRevenue">R 120,000</div>
+          <div class="o-kpi-meta"><span class="o-pill pill-green">&uarr; +8%</span></div>
+          <div class="o-spark"><canvas id="sparkRevenue"></canvas></div>
+        </div>
+      </div>
+      <div class="o-kpi">
+        <div class="o-kpi-bar" style="background:var(--red);"></div>
+        <div class="o-kpi-body">
+          <div class="o-kpi-label">Payroll Cost</div>
+          <div class="o-kpi-value" id="kpiPayroll">R 65,000</div>
+          <div class="o-kpi-meta"><span class="o-pill pill-yellow">&#9888; High</span></div>
+          <div class="o-spark"><canvas id="sparkPayroll"></canvas></div>
+        </div>
+      </div>
+      <div class="o-kpi">
+        <div class="o-kpi-bar" style="background:var(--yellow);"></div>
+        <div class="o-kpi-body">
+          <div class="o-kpi-label">Profit Margin</div>
+          <div class="o-kpi-value" id="kpiMargin">22%</div>
+          <div class="o-kpi-meta"><span class="o-pill pill-red">&darr; -3%</span></div>
+          <div class="o-spark"><canvas id="sparkMargin"></canvas></div>
+        </div>
+      </div>
+      <div class="o-kpi">
+        <div class="o-kpi-bar" style="background:var(--blue);"></div>
+        <div class="o-kpi-body">
+          <div class="o-kpi-label">Efficiency Score</div>
+          <div class="o-kpi-value" id="kpiEfficiency">1.85</div>
+          <div class="o-kpi-meta"><span class="o-pill pill-blue">&uarr; +5%</span></div>
+          <div class="o-spark"><canvas id="sparkEfficiency"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. MAIN ANALYTICS -->
+    <div class="o-analytics">
+      <div class="o-card">
+        <div class="o-card-head">
+          <div>
+            <div class="o-card-title">Sales Trend &amp; Forecast</div>
+            <div class="o-card-sub">Revenue over time with 7-day projection</div>
+          </div>
+          <span class="o-pill pill-blue" style="flex-shrink:0;">Live</span>
+        </div>
+        <div class="o-insight o-insight-blue"><span>&#128161;</span><span>Sales trending upward &mdash; peak expected this weekend.</span></div>
+        <div style="position:relative;height:220px;"><canvas id="salesTrendChart"></canvas></div>
+      </div>
+      <div class="o-card">
+        <div class="o-card-head">
+          <div>
+            <div class="o-card-title">Cost vs Performance</div>
+            <div class="o-card-sub">Payroll cost &times; Revenue by department</div>
+          </div>
+        </div>
+        <div class="o-insight o-insight-yellow"><span>&#9889;</span><span>Kitchen: High cost, moderate return</span></div>
+        <div style="position:relative;height:220px;"><canvas id="scatterChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- 4. STAFF INTELLIGENCE + ALERTS -->
+    <div class="o-staff-alerts">
+      <div class="o-staff-charts">
+        <div class="o-card">
+          <div class="o-card-head"><div><div class="o-card-title">Efficiency by Shift</div><div class="o-card-sub">Revenue per staff hour</div></div></div>
+          <div style="position:relative;height:200px;"><canvas id="shiftEffChart"></canvas></div>
+        </div>
+        <div class="o-card">
+          <div class="o-card-head"><div><div class="o-card-title">Staff Distribution</div><div class="o-card-sub">Headcount by department</div></div></div>
+          <div style="position:relative;height:200px;"><canvas id="staffDistChart"></canvas></div>
+        </div>
+      </div>
+      <div class="o-alerts">
+        <div class="o-alerts-head">
+          <span style="font-size:18px;">&#128680;</span>
+          <span class="o-alerts-title">AI Alerts</span>
+          <span class="o-alert-badge">3</span>
+        </div>
+        <div class="o-alert-item">
+          <div class="o-alert-dot" style="background:var(--red);"></div>
+          <div><div class="o-alert-text">Payroll spike detected in Evening shift</div><div class="o-alert-time">2 hours ago &middot; High severity</div></div>
+        </div>
+        <div class="o-alert-item">
+          <div class="o-alert-dot" style="background:var(--yellow);"></div>
+          <div><div class="o-alert-text">Kitchen efficiency below target (78% vs 88% KPI)</div><div class="o-alert-time">4 hours ago &middot; Medium severity</div></div>
+        </div>
+        <div class="o-alert-item">
+          <div class="o-alert-dot" style="background:var(--green);"></div>
+          <div><div class="o-alert-text">Delivery performance improved by 12% this week</div><div class="o-alert-time">Today &middot; Positive signal</div></div>
+        </div>
+        <div class="o-staff-mini">
+          <div class="o-kpi-label">Active Staff (Key Vault)</div>
+          <div class="o-count-big" id="alertStaffCount">&mdash;</div>
+          <div class="o-card-sub">Total employees in directory</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. BOTTOM ROW -->
+    <div class="o-bottom">
+      <!-- What-If -->
+      <div class="o-card">
+        <div class="o-card-head"><div><div class="o-card-title">&#128302; What-If Simulation</div><div class="o-card-sub">Model staffing &amp; cost scenarios</div></div></div>
+        <div class="o-slider-group">
+          <div class="o-slider-row"><span>Increase Staff %</span><strong id="staffSliderVal">+0%</strong></div>
+          <input type="range" id="staffSlider" min="-20" max="40" value="0" step="5" aria-label="Staff increase percentage" />
+        </div>
+        <div class="o-slider-group">
+          <div class="o-slider-row"><span>Reduce Cost %</span><strong id="costSliderVal">-0%</strong></div>
+          <input type="range" id="costSlider" min="0" max="30" value="0" step="5" aria-label="Cost reduction percentage" />
+        </div>
+        <div class="o-whatif-output">
+          <div class="o-whatif-row"><span>Projected Profit</span><span class="o-whatif-val" id="projProfit">R 55,000</span></div>
+          <div class="o-whatif-row" style="margin-top:8px;"><span>New Efficiency Score</span><span class="o-whatif-val" id="projEff">1.85</span></div>
+        </div>
+      </div>
+
+      <!-- Smart Narrative -->
+      <div class="o-card">
+        <div class="o-card-head"><div><div class="o-card-title">&#128202; Smart Narrative</div><div class="o-card-sub">AI-generated business summary</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+          <span class="o-narrative-tag">AI Generated</span>
+          <button class="o-btn o-btn-outline" id="ownerNarrativeTrigger" style="font-size:0.72rem;padding:4px 12px;">&#9658; Generate Summary</button>
+        </div>
+        <pre class="o-ai-response" id="ownerNarrativeOutput" style="font-family:var(--font);font-size:0.82rem;line-height:1.72;white-space:pre-wrap;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:14px;background:rgba(0,0,0,0.35);min-height:90px;">Press “Generate Summary” to produce your AI executive narrative.</pre>
+      </div>
+
+      <!-- Risk vs Opportunity -->
+      <div class="o-card">
+        <div class="o-card-head"><div><div class="o-card-title">&#128201; Risk &amp; Opportunity</div><div class="o-card-sub">Executive visibility matrix</div></div></div>
+        <div class="o-section-label o-section-label-red">&#128308; Risks</div>
+        <ul class="o-risk-list">
+          <li><span>&#9888;</span>High payroll cost in evening shift</li>
+          <li><span>&#9888;</span>Kitchen underperformance vs targets</li>
+          <li><span>&#9888;</span>Profit margin below 25% goal</li>
+        </ul>
+        <div class="o-divider"></div>
+        <div class="o-section-label o-section-label-green">&#128994; Opportunities</div>
+        <ul class="o-opp-list">
+          <li><span>&rarr;</span>Weekend peak sales surge forecast</li>
+          <li><span>&rarr;</span>Strong delivery growth (+12%)</li>
+          <li><span>&rarr;</span>High-margin dish upsell potential</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 7. EXECUTIVE AI -->
+    <div class="o-ai-grid">
+      <div class="o-card">
+        <div class="o-card-head">
+          <div>
+            <div class="o-card-title">Executive Decision AI</div>
+            <div class="o-card-sub">Live strategic insight for forecasting, risk, and what-if actions</div>
+          </div>
+          <span class="o-ai-status" id="ownerAiStatus">Checking</span>
+        </div>
+        <div class="o-ai-actions">
+          <button class="o-btn o-btn-primary" id="ownerAiTrigger">Generate Live AI Response</button>
+          <button class="o-btn o-btn-ghost" id="ownerPowerBiExportBtn">Export Power BI Summary</button>
+        </div>
+        <pre class="o-ai-response" id="ownerAiResponse">Checking Azure OpenAI availability for owner guidance.</pre>
+      </div>
+
+      <div class="o-card">
+        <div class="o-card-head">
+          <div>
+            <div class="o-card-title">Executive Feature Matrix</div>
+            <div class="o-card-sub">Mapped AI, real-time, Azure, security, and dashboard priorities</div>
+          </div>
+        </div>
+        <div class="o-matrix-grid">
+          <div class="o-matrix-card"><h4>AI Features</h4><ul id="ownerAiFeaturesList"></ul></div>
+          <div class="o-matrix-card"><h4>Real-Time Features</h4><ul id="ownerRealtimeFeaturesList"></ul></div>
+          <div class="o-matrix-card"><h4>Azure Services</h4><ul id="ownerAzureServicesList"></ul></div>
+          <div class="o-matrix-card"><h4>Security Features</h4><ul id="ownerSecurityFeaturesList"></ul></div>
+          <div class="o-matrix-card"><h4>Dashboard Focus</h4><ul id="ownerDashboardFocusList"></ul></div>
+          <div class="o-matrix-card"><h4>Alert Routing</h4><ul id="ownerAlertRoutingList"></ul></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. EXECUTIVE CONTROL BAR -->
+    <div class="o-control-bar">
+      <span class="o-control-label" id="lastRefreshed">Last refreshed: just now</span>
+      <button class="o-btn o-btn-ghost" id="exportBtn">&#128196; Export Report</button>
+      <button class="o-btn o-btn-ghost" id="strategyBtn">&#9881;&#65039; Adjust Strategy</button>
+      <button class="o-btn o-btn-primary" id="refreshDataBtn">&#128260; Refresh Data</button>
+    </div>
+
+  </div>
+
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(["owner"]);</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="owner.js"></script>
+</body>
+</html>

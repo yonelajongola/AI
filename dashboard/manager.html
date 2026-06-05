@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manager · Floor Operations | Foodie Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#060402;--deep:#110D08;--surface:#110D08;--card:#1A130B;
+      --border:rgba(195,135,58,0.16);--border-hi:rgba(195,135,58,0.36);
+      --gold:#C98B3E;--gold-bg:rgba(195,135,58,0.10);
+      --green:#2D8C5A;--green-bg:rgba(45,140,90,0.11);
+      --red:#A83535;--red-bg:rgba(168,53,53,0.11);
+      --amber:#D07530;--amber-bg:rgba(208,117,48,0.11);
+      --ink:#F2E8D5;--ink-dim:#B8A898;--muted:#7A6858;--dim:#4A4138;
+      --radius:13px;--shadow:0 4px 28px rgba(0,0,0,0.42);
+      --font:'Sora',system-ui,sans-serif;--serif:'Cormorant Garamond',Georgia,serif;--mono:'JetBrains Mono',monospace;
+    }
+    body{font-family:var(--font);background:radial-gradient(ellipse at 8% 0%,rgba(195,135,58,0.09) 0%,transparent 50%),linear-gradient(168deg,#0D0A06 0%,#060402 60%,#040201 100%);color:var(--ink);line-height:1.5;min-height:100vh;}
+    #logout-bar{background:var(--deep)!important;border-bottom:1px solid var(--border)!important;}
+    .m-wrap{max-width:1440px;margin:0 auto;padding:0 22px 48px;}
+    .m-header{display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px;border-bottom:1px solid var(--border);margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+    .m-wordmark{font-family:var(--serif);font-size:clamp(1.4rem,2vw,1.75rem);font-weight:600;letter-spacing:-0.02em;}
+    .m-wordmark em{font-style:italic;color:var(--gold);}
+    .m-header-sub{font-size:0.67rem;color:var(--muted);margin-top:3px;letter-spacing:0.22em;text-transform:uppercase;}
+    .m-header-meta{font-size:0.72rem;color:var(--dim);font-family:var(--mono);margin-top:4px;}
+    .m-hd-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+    .m-role-badge{background:var(--gold-bg);border:1px solid rgba(195,135,58,0.28);color:var(--gold);font-size:0.68rem;font-weight:700;padding:5px 14px;border-radius:999px;letter-spacing:0.08em;text-transform:uppercase;}
+    .m-slicer{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-family:var(--font);font-size:0.82rem;padding:8px 12px;cursor:pointer;outline:none;}
+    .m-slicer:focus{border-color:var(--gold);}
+    .m-icon-btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;transition:color 0.2s,border-color 0.2s;}
+    .m-icon-btn:hover{color:var(--gold);border-color:var(--gold);}
+    .m-cmd-bar{display:flex;align-items:center;gap:10px;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:22px;flex-wrap:wrap;}
+    .m-cmd-live{display:flex;align-items:center;gap:7px;font-size:0.72rem;font-family:var(--mono);color:var(--muted);}
+    .m-pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:mgrPulse 2s ease-out infinite;}
+    @keyframes mgrPulse{0%,100%{box-shadow:0 0 0 0 rgba(45,140,90,0.6);}60%{box-shadow:0 0 0 8px rgba(45,140,90,0);}}
+    .m-cmd-sep{width:1px;height:22px;background:var(--border);}
+    .m-cmd-clock{font-family:var(--mono);font-size:0.76rem;color:var(--gold);margin-left:auto;}
+    .m-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;font-family:var(--font);font-size:0.76rem;font-weight:600;cursor:pointer;border:none;transition:opacity 0.15s,transform 0.1s;}
+    .m-btn:hover:not(:disabled){opacity:0.85;transform:translateY(-1px);}
+    .m-btn:disabled{opacity:0.45;cursor:default;}
+    .m-btn-gold{background:linear-gradient(135deg,#D4943A,#9E6422);color:#0a0703;}
+    .m-btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+    .m-btn-green{background:var(--green-bg);color:var(--green);border:1px solid rgba(45,140,90,0.25);}
+    .m-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:22px;}
+    .m-kpi{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--border);transition:border-color 0.2s,transform 0.2s;}
+    .m-kpi:hover{border-color:var(--border-hi);transform:translateY(-2px);}
+    .m-kpi-bar{height:3px;}
+    .m-kpi-body{padding:16px 16px 12px;}
+    .m-kpi-label{font-size:0.66rem;text-transform:uppercase;letter-spacing:0.16em;color:rgba(195,135,58,0.6);margin-bottom:8px;font-weight:600;}
+    .m-kpi-value{font-size:1.75rem;font-weight:600;letter-spacing:-0.03em;font-family:var(--serif);color:var(--ink);line-height:1.05;margin-bottom:6px;}
+    .m-kpi-trend{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .m-pill{display:inline-flex;align-items:center;gap:3px;font-size:0.7rem;font-weight:700;padding:3px 8px;border-radius:99px;}
+    .pill-green{background:var(--green-bg);color:var(--green);}
+    .pill-red{background:var(--red-bg);color:var(--red);}
+    .pill-amber{background:var(--amber-bg);color:var(--amber);}
+    .pill-gold{background:var(--gold-bg);color:var(--gold);}
+    .m-kpi-sub{font-size:0.68rem;color:var(--muted);}
+    .m-spark{height:44px;}
+    .m-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;border:1px solid var(--border);}
+    .m-card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:8px;}
+    .m-card-title{font-size:0.87rem;font-weight:600;color:var(--ink);}
+    .m-card-sub{font-size:0.75rem;color:var(--muted);margin-top:2px;}
+    .m-shift-band{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px;}
+    .m-shift-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;position:relative;overflow:hidden;}
+    .m-shift-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold);}
+    .m-shift-card.active::before{background:var(--green);}
+    .m-shift-card.ended::before{background:var(--dim);}
+    .m-shift-lbl{font-size:0.67rem;text-transform:uppercase;letter-spacing:0.14em;color:var(--muted);margin-bottom:4px;}
+    .m-shift-name{font-family:var(--serif);font-size:1.2rem;font-weight:600;}
+    .m-shift-meta{font-size:0.73rem;color:var(--muted);margin-top:3px;}
+    .m-shift-tag{display:inline-block;font-size:0.6rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;padding:2px 9px;border-radius:99px;margin-top:8px;}
+    .tag-active{background:var(--green-bg);color:var(--green);border:1px solid rgba(45,140,90,0.3);}
+    .tag-upcoming{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(195,135,58,0.3);}
+    .tag-ended{background:rgba(74,65,56,0.4);color:var(--dim);border:1px solid var(--border);}
+    .m-charts-row{display:grid;grid-template-columns:2.2fr 1fr;gap:14px;margin-bottom:22px;}
+    .m-charts-sub{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px;}
+    .m-insight{border-radius:8px;padding:9px 14px;font-size:0.79rem;margin-bottom:14px;display:flex;align-items:flex-start;gap:9px;line-height:1.45;}
+    .m-insight-gold{background:var(--gold-bg);border:1px solid rgba(201,169,110,0.22);color:var(--gold);}
+    .m-pnl-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);font-size:0.83rem;}
+    .m-pnl-row:last-child{border-bottom:none;}
+    .m-pnl-label{color:var(--muted);}
+    .m-pnl-val{font-family:var(--mono);font-weight:600;}
+    .m-pnl-divider{height:1px;background:var(--border);margin:8px 0;}
+    .m-section-lbl{font-size:0.67rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:8px;color:var(--muted);}
+    .m-table-wrap{overflow-x:auto;}
+    .m-table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+    .m-table th{padding:9px 12px;text-align:left;font-size:0.67rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:var(--muted);border-bottom:1px solid var(--border);background:rgba(7,5,2,0.4);}
+    .m-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+    .m-table tbody tr:last-child td{border-bottom:none;}
+    .m-table tbody tr:hover td{background:rgba(195,135,58,0.04);}
+    .m-status-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:0.68rem;font-weight:700;}
+    .chip-on{background:var(--green-bg);color:var(--green);}
+    .chip-brk{background:var(--amber-bg);color:var(--amber);}
+    .chip-off{background:rgba(74,65,56,0.3);color:var(--muted);}
+    .m-bottom{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:14px;margin-bottom:22px;}
+    .m-task-item{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+    .m-task-item:last-child{border-bottom:none;}
+    .m-task-dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+    .m-task-text{font-size:0.8rem;color:var(--ink-dim);line-height:1.4;}
+    .m-task-meta{font-size:0.68rem;color:var(--dim);margin-top:2px;}
+    .m-task-add{width:100%;margin-top:12px;padding:10px;background:var(--card);border:1px dashed var(--border);border-radius:8px;color:var(--muted);font-family:var(--font);font-size:0.8rem;cursor:text;transition:border-color 0.2s;}
+    .m-task-add:focus{border-color:var(--gold);outline:none;color:var(--ink);}
+    .m-incident-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+    .m-incident-item:last-child{border-bottom:none;}
+    .m-incident-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+    .m-incident-body{font-size:0.79rem;line-height:1.4;color:var(--ink-dim);}
+    .m-incident-meta{font-size:0.68rem;color:var(--dim);margin-top:2px;}
+    .m-ai-band{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px;}
+    .m-ai-status{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--border);font-size:0.67rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;}
+    .m-ai-status.live{background:var(--green-bg);border-color:rgba(45,140,90,0.28);color:#6ed8a8;}
+    .m-ai-status.warn{background:var(--amber-bg);border-color:rgba(212,136,58,0.28);color:#e8b870;}
+    .m-ai-status.off{background:var(--red-bg);border-color:rgba(192,80,80,0.25);color:#e8a09a;}
+    .m-ai-dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+    .m-ai-response{border:1px solid var(--border);border-radius:10px;background:rgba(7,5,2,0.7);color:var(--ink);min-height:130px;padding:13px;font-size:0.82rem;line-height:1.58;white-space:pre-wrap;font-family:var(--font);}
+    .m-ctrl-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);flex-wrap:wrap;}
+    .m-ctrl-lbl{font-size:0.74rem;color:var(--dim);margin-right:auto;font-family:var(--mono);}
+    @media(max-width:1280px){.m-kpis{grid-template-columns:repeat(3,1fr);}}
+    @media(max-width:1100px){.m-kpis{grid-template-columns:repeat(3,1fr);}.m-charts-row{grid-template-columns:1fr;}.m-shift-band{grid-template-columns:1fr 1fr;}.m-charts-sub{grid-template-columns:1fr 1fr;}.m-bottom{grid-template-columns:1fr 1fr;}.m-ai-band{grid-template-columns:1fr;}}
+    @media(max-width:720px){.m-kpis{grid-template-columns:repeat(2,1fr);}.m-charts-sub{grid-template-columns:1fr;}.m-shift-band{grid-template-columns:1fr;}.m-bottom{grid-template-columns:1fr;}}
+    @media(max-width:440px){.m-kpis{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div id="logout-bar"></div>
+  <div class="m-wrap">
+
+    <header class="m-header">
+      <div>
+        <div class="m-wordmark">Foodie <em>Bar</em></div>
+        <div class="m-header-sub">Floor Operations Centre</div>
+        <div class="m-header-meta" id="mgrHeaderMeta">Loading…</div>
+      </div>
+      <div class="m-hd-right">
+        <select id="shiftSlicer" class="m-slicer" aria-label="Active shift">
+          <option value="">All Shifts</option>
+          <option value="day">Day (06:00–14:00)</option>
+          <option value="evening">Evening (14:00–22:00)</option>
+          <option value="night">Night (22:00–06:00)</option>
+        </select>
+        <span class="m-role-badge">Manager</span>
+        <button id="mgrRefreshHeaderBtn" class="m-icon-btn" title="Refresh" aria-label="Refresh">&#8635;</button>
+      </div>
+    </header>
+
+    <div class="m-cmd-bar">
+      <div class="m-cmd-live"><span class="m-pulse"></span><span>Shift live</span></div>
+      <div class="m-cmd-sep"></div>
+      <button class="m-btn m-btn-green" id="mgrApproveBtn">&#10003; Approve Requests</button>
+      <button class="m-btn m-btn-ghost" id="mgrHandoffBtn">&#8644; Shift Handoff</button>
+      <button class="m-btn m-btn-gold"  id="mgrRefreshBtn">&#8635; Refresh</button>
+      <span class="m-cmd-clock" id="mgrClock">--:--:--</span>
+    </div>
+
+    <div class="m-kpis">
+      <div class="m-kpi">
+        <div class="m-kpi-bar" style="background:var(--gold);"></div>
+        <div class="m-kpi-body">
+          <div class="m-kpi-label">Tables Turned</div>
+          <div class="m-kpi-value" id="kpiTablesTurned">4.2</div>
+          <div class="m-kpi-trend">
+            <span class="m-pill pill-green" id="kpiTablesPill">&#8593; +0.3</span>
+            <span class="m-kpi-sub">turns today</span>
+          </div>
+          <div class="m-spark"><canvas id="sparkTables"></canvas></div>
+        </div>
+      </div>
+      <div class="m-kpi">
+        <div class="m-kpi-bar" style="background:var(--green);"></div>
+        <div class="m-kpi-body">
+          <div class="m-kpi-label">Service Speed</div>
+          <div class="m-kpi-value" id="kpiServiceSpeed">38 min</div>
+          <div class="m-kpi-trend">
+            <span class="m-pill pill-green" id="kpiSpeedPill">&#8595; -4 min</span>
+            <span class="m-kpi-sub">avg per table</span>
+          </div>
+          <div class="m-spark"><canvas id="sparkSpeed"></canvas></div>
+        </div>
+      </div>
+      <div class="m-kpi">
+        <div class="m-kpi-bar" style="background:var(--green);"></div>
+        <div class="m-kpi-body">
+          <div class="m-kpi-label">Shift Revenue</div>
+          <div class="m-kpi-value" id="kpiShiftRevenue">R 14,280</div>
+          <div class="m-kpi-trend">
+            <span class="m-pill pill-green" id="kpiRevPill">&#8593; +6%</span>
+            <span class="m-kpi-sub">vs yesterday</span>
+          </div>
+          <div class="m-spark"><canvas id="sparkRev"></canvas></div>
+        </div>
+      </div>
+      <div class="m-kpi">
+        <div class="m-kpi-bar" style="background:var(--red);"></div>
+        <div class="m-kpi-body">
+          <div class="m-kpi-label">Labour Cost</div>
+          <div class="m-kpi-value" id="kpiLabourCost">R 4,800</div>
+          <div class="m-kpi-trend">
+            <span class="m-pill pill-amber" id="kpiLabourPill">&#8593; High</span>
+            <span class="m-kpi-sub">shift payroll</span>
+          </div>
+          <div class="m-spark"><canvas id="sparkLabour"></canvas></div>
+        </div>
+      </div>
+      <div class="m-kpi">
+        <div class="m-kpi-bar" style="background:var(--amber);"></div>
+        <div class="m-kpi-body">
+          <div class="m-kpi-label">Complaints</div>
+          <div class="m-kpi-value" id="kpiComplaints">2</div>
+          <div class="m-kpi-trend">
+            <span class="m-pill pill-amber" id="kpiComplaintPill">= Same</span>
+            <span class="m-kpi-sub">today</span>
+          </div>
+          <div class="m-spark"><canvas id="sparkComplaints"></canvas></div>
+        </div>
+      </div>
+      <div class="m-kpi">
+        <div class="m-kpi-bar" style="background:var(--gold);"></div>
+        <div class="m-kpi-body">
+          <div class="m-kpi-label">Upsell Rate</div>
+          <div class="m-kpi-value" id="kpiUpsell">22%</div>
+          <div class="m-kpi-trend">
+            <span class="m-pill pill-green" id="kpiUpsellPill">&#8593; +3%</span>
+            <span class="m-kpi-sub">of all tables</span>
+          </div>
+          <div class="m-spark"><canvas id="sparkUpsell"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m-shift-band">
+      <div class="m-shift-card ended">
+        <div class="m-shift-lbl">Shift 1</div>
+        <div class="m-shift-name">Day Service</div>
+        <div class="m-shift-meta">06:00 – 14:00 · 8 staff</div>
+        <span class="m-shift-tag tag-ended">Ended</span>
+      </div>
+      <div class="m-shift-card active">
+        <div class="m-shift-lbl">Shift 2 — Current</div>
+        <div class="m-shift-name">Evening Service</div>
+        <div class="m-shift-meta" id="mgrActiveShiftMeta">14:00 – 22:00 · Loading staff…</div>
+        <span class="m-shift-tag tag-active">Active</span>
+      </div>
+      <div class="m-shift-card">
+        <div class="m-shift-lbl">Shift 3</div>
+        <div class="m-shift-name">Night Service</div>
+        <div class="m-shift-meta">22:00 – 06:00 · 4 scheduled</div>
+        <span class="m-shift-tag tag-upcoming">Upcoming</span>
+      </div>
+    </div>
+
+    <div class="m-charts-row">
+      <div class="m-card">
+        <div class="m-card-head">
+          <div>
+            <div class="m-card-title">Revenue by Hour</div>
+            <div class="m-card-sub">Service period with peak load markers</div>
+          </div>
+          <span class="m-pill pill-green" style="flex-shrink:0;">Live</span>
+        </div>
+        <div class="m-insight m-insight-gold">
+          <span>&#128161;</span><span>Evening peak 19:00–21:00 forecasting a 12% surge — verify kitchen prep coverage.</span>
+        </div>
+        <div style="position:relative;height:200px;"><canvas id="revenueHourChart"></canvas></div>
+      </div>
+      <div class="m-card">
+        <div class="m-card-head"><div>
+          <div class="m-card-title">Daily P&amp;L Snapshot</div>
+          <div class="m-card-sub">Shift contribution today</div>
+        </div></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Total Revenue</span><span class="m-pnl-val" style="color:var(--green);" id="pnlRevenue">R 14,280</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Labour Cost</span><span class="m-pnl-val" style="color:var(--red);" id="pnlLabour">R 4,800</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Food Cost</span><span class="m-pnl-val" style="color:var(--amber);" id="pnlFood">R 4,140</span></div>
+        <div class="m-pnl-divider"></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Gross Profit</span><span class="m-pnl-val" style="color:var(--gold);" id="pnlGP">R 5,340</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">GP Margin</span><span class="m-pnl-val" id="pnlGPPct">37.4%</span></div>
+        <div class="m-pnl-divider"></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Tables Served</span><span class="m-pnl-val" id="pnlTables">68</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Avg Spend</span><span class="m-pnl-val" id="pnlAvgSpend">R 210</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Covers</span><span class="m-pnl-val" id="pnlCovers">272</span></div>
+      </div>
+    </div>
+
+    <div class="m-charts-sub">
+      <div class="m-card">
+        <div class="m-card-head"><div><div class="m-card-title">Table Turn Rate</div><div class="m-card-sub">Last 7 days</div></div></div>
+        <div style="position:relative;height:160px;"><canvas id="tableTurnChart"></canvas></div>
+      </div>
+      <div class="m-card">
+        <div class="m-card-head"><div><div class="m-card-title">Service Speed</div><div class="m-card-sub">Avg min/table by shift</div></div></div>
+        <div style="position:relative;height:160px;"><canvas id="speedChart"></canvas></div>
+      </div>
+      <div class="m-card">
+        <div class="m-card-head"><div><div class="m-card-title">Upsell by Waiter</div><div class="m-card-sub">Top performers today</div></div></div>
+        <div style="position:relative;height:160px;"><canvas id="upsellChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="m-bottom">
+      <div class="m-card">
+        <div class="m-card-head">
+          <div><div class="m-card-title">Staff on Floor</div><div class="m-card-sub" id="mgrStaffSub">Loading…</div></div>
+          <button class="m-btn m-btn-ghost" id="mgrApproveAllBtn" style="font-size:0.72rem;">&#10003; Approve All</button>
+        </div>
+        <div class="m-table-wrap">
+          <table class="m-table">
+            <thead><tr><th>Name</th><th>Role</th><th>Shift</th><th>Status</th></tr></thead>
+            <tbody id="staffTableBody"><tr><td colspan="4" style="color:var(--muted);text-align:center;">Loading staff…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="m-card">
+        <div class="m-card-head"><div><div class="m-card-title">Shift Tasks</div><div class="m-card-sub">Pending floor actions</div></div></div>
+        <div id="taskList">
+          <div class="m-task-item"><div class="m-task-dot" style="background:var(--red);"></div><div><div class="m-task-text">Restock bar napkins</div><div class="m-task-meta">Tables 6–10 · High</div></div></div>
+          <div class="m-task-item"><div class="m-task-dot" style="background:var(--amber);"></div><div><div class="m-task-text">Prep VIP section Table 12</div><div class="m-task-meta">19:30 reservation · Medium</div></div></div>
+          <div class="m-task-item"><div class="m-task-dot" style="background:var(--amber);"></div><div><div class="m-task-text">Review evening handoff report</div><div class="m-task-meta">Before 22:00 · Medium</div></div></div>
+          <div class="m-task-item"><div class="m-task-dot" style="background:var(--green);"></div><div><div class="m-task-text">Confirm kitchen staffing for peak</div><div class="m-task-meta">By 18:30 · Done</div></div></div>
+        </div>
+        <input type="text" class="m-task-add" id="taskInput" placeholder="+ Add floor task…" maxlength="120" />
+      </div>
+      <div class="m-card">
+        <div class="m-card-head"><div><div class="m-card-title">Incidents &amp; Complaints</div><div class="m-card-sub">Today's floor log</div></div></div>
+        <div id="incidentList">
+          <div class="m-incident-item"><div class="m-incident-dot" style="background:var(--red);"></div><div><div class="m-incident-body">Table 7 — wrong order, comp dessert issued</div><div class="m-incident-meta">15:42 · Resolved by waiter Thabo</div></div></div>
+          <div class="m-incident-item"><div class="m-incident-dot" style="background:var(--amber);"></div><div><div class="m-incident-body">Slow service complaint, Table 14</div><div class="m-incident-meta">17:10 · Pending follow-up</div></div></div>
+        </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div class="m-section-lbl">Floor Requests</div>
+          <div id="requestsPanel" style="font-size:0.8rem;color:var(--muted);">No pending requests.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m-ai-band">
+      <div class="m-card">
+        <div class="m-card-head">
+          <div><div class="m-card-title">Floor AI Assistant</div><div class="m-card-sub">Real-time shift guidance and anomaly detection</div></div>
+          <span class="m-ai-status" id="mgrAiStatus"><span class="m-ai-dot"></span>Checking</span>
+        </div>
+        <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap;">
+          <button class="m-btn m-btn-gold"  id="mgrAiTrigger">Generate Shift Insight</button>
+          <button class="m-btn m-btn-ghost" id="mgrHandoffExportBtn">Export Handoff Report</button>
+        </div>
+        <pre class="m-ai-response" id="mgrAiResponse">Checking Azure OpenAI availability…</pre>
+      </div>
+      <div class="m-card">
+        <div class="m-card-head"><div><div class="m-card-title">Live Floor Performance</div><div class="m-card-sub">Real-time shift scorecard</div></div></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Capacity Utilisation</span><span class="m-pnl-val" id="liveCapacity" style="color:var(--green);">88%</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Revenue vs Yesterday</span><span class="m-pnl-val" id="liveRevDelta" style="color:var(--green);">+6%</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Table Turn Time</span><span class="m-pnl-val" id="liveTurnTime">38 min</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Avg Covers / Table</span><span class="m-pnl-val" id="liveAvgCovers">4.0</span></div>
+        <div class="m-pnl-divider"></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Open Complaints</span><span class="m-pnl-val" id="liveComplaints" style="color:var(--amber);">2</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Upsell Rate</span><span class="m-pnl-val" id="liveUpsell" style="color:var(--gold);">22%</span></div>
+        <div class="m-pnl-row"><span class="m-pnl-label">Labour Efficiency</span><span class="m-pnl-val" id="liveLabourEff">1.84&times;</span></div>
+      </div>
+    </div>
+
+    <div class="m-ctrl-bar">
+      <span class="m-ctrl-lbl" id="mgrLastRefreshed">Last refreshed: just now</span>
+      <button class="m-btn m-btn-ghost" id="mgrExportBtn">&#128196; Export P&amp;L</button>
+      <button class="m-btn m-btn-ghost" id="mgrHandoffBtn2">&#8644; Submit Handoff</button>
+      <button class="m-btn m-btn-gold"  id="mgrRefreshDataBtn">&#8635; Refresh Data</button>
+    </div>
+
+  </div>
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(["manager"]);</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="manager.js"></script>
+</body>
+</html>

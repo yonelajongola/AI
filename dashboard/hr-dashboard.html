@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HR · People &amp; Payroll | Foodie Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#060402;--deep:#0B0805;--surface:#110D08;--card:#1A130B;
+      --border:rgba(195,135,58,0.16);--border-hi:rgba(195,135,58,0.36);
+      --gold:#C98B3E;--gold-bg:rgba(201,139,62,0.10);
+      --green:#2D8C5A;--green-bg:rgba(45,140,90,0.11);
+      --red:#A83535;--red-bg:rgba(168,53,53,0.11);
+      --amber:#D07530;--amber-bg:rgba(208,117,48,0.11);
+      --ink:#F2E8D5;--ink-dim:#BEA888;--muted:#7A6858;--dim:#4A3E30;
+      --radius:13px;--shadow:0 4px 28px rgba(0,0,0,0.45);
+      --font:'Sora',system-ui,sans-serif;--serif:'Cormorant Garamond',Georgia,serif;--mono:'JetBrains Mono',monospace;
+    }
+    body{font-family:var(--font);background:radial-gradient(ellipse at 8% 0%,rgba(195,135,58,0.09) 0%,transparent 52%),linear-gradient(168deg,#130E08 0%,#0B0603 60%,#050301 100%);color:var(--ink);line-height:1.5;min-height:100vh;}
+    #logout-bar{background:var(--deep)!important;border-bottom:1px solid var(--border)!important;}
+    .wrap{max-width:1440px;margin:0 auto;padding:0 22px 48px;}
+    .hdr{display:flex;align-items:center;justify-content:space-between;padding:26px 0 22px;border-bottom:1px solid var(--border);margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+    .wm{font-family:var(--serif);font-size:clamp(1.4rem,2vw,1.75rem);font-weight:600;letter-spacing:-0.02em;}
+    .wm em{font-style:italic;color:var(--gold);}
+    .hdr-sub{font-size:0.67rem;color:var(--muted);margin-top:3px;letter-spacing:0.22em;text-transform:uppercase;}
+    .hdr-meta{font-size:0.72rem;color:var(--dim);font-family:var(--mono);margin-top:4px;}
+    .hdr-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+    .rbadge{background:var(--gold-bg);border:1px solid rgba(195,135,58,0.28);color:var(--gold);font-size:0.68rem;font-weight:700;padding:5px 14px;border-radius:999px;letter-spacing:0.08em;text-transform:uppercase;}
+    .slcr{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-family:var(--font);font-size:0.82rem;padding:8px 12px;cursor:pointer;outline:none;}
+    .slcr:focus{border-color:var(--gold);}
+    .cmd{display:flex;align-items:center;gap:10px;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:22px;flex-wrap:wrap;}
+    .live-dot{display:flex;align-items:center;gap:7px;font-size:0.72rem;font-family:var(--mono);color:var(--muted);}
+    .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s ease-out infinite;}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(45,140,90,0.6);}60%{box-shadow:0 0 0 8px rgba(45,140,90,0);}}
+    .sep{width:1px;height:22px;background:var(--border);}
+    .clock{font-family:var(--mono);font-size:0.76rem;color:var(--gold);margin-left:auto;}
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;font-family:var(--font);font-size:0.76rem;font-weight:600;cursor:pointer;border:none;transition:opacity 0.15s,transform 0.1s;}
+    .btn:hover:not(:disabled){opacity:0.85;transform:translateY(-1px);}
+    .btn:disabled{opacity:0.45;cursor:default;}
+    .btn-gold{background:linear-gradient(135deg,#D4943A,#9E6422);color:#0a0502;}
+    .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+    .btn-green{background:var(--green-bg);color:var(--green);border:1px solid rgba(45,140,90,0.25);}
+    .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:22px;}
+    .kpi{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--border);transition:border-color 0.2s,transform 0.2s;}
+    .kpi:hover{border-color:var(--border-hi);transform:translateY(-2px);}
+    .kpi-bar{height:3px;}
+    .kpi-b{padding:16px 16px 12px;}
+    .kpi-lbl{font-size:0.66rem;text-transform:uppercase;letter-spacing:0.16em;color:rgba(195,135,58,0.65);margin-bottom:8px;font-weight:600;}
+    .kpi-val{font-size:1.75rem;font-weight:600;letter-spacing:-0.03em;font-family:var(--serif);color:var(--ink);line-height:1.05;margin-bottom:6px;}
+    .kpi-tr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+    .pill{display:inline-flex;align-items:center;gap:3px;font-size:0.7rem;font-weight:700;padding:3px 8px;border-radius:99px;}
+    .pg{background:var(--green-bg);color:var(--green);}
+    .pr{background:var(--red-bg);color:var(--red);}
+    .pa{background:var(--amber-bg);color:var(--amber);}
+    .po{background:var(--gold-bg);color:var(--gold);}
+    .kpi-sub{font-size:0.68rem;color:var(--muted);}
+    .spk{height:44px;}
+    .card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;border:1px solid var(--border);}
+    .ch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;gap:8px;}
+    .ct{font-size:0.87rem;font-weight:600;color:var(--ink);}
+    .cs{font-size:0.75rem;color:var(--muted);margin-top:2px;}
+    .gr2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px;}
+    .gr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:22px;}
+    .ai-st{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--border);font-size:0.67rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;}
+    .ai-st.live{background:var(--green-bg);border-color:rgba(42,144,82,0.28);color:#6ed8a8;}
+    .ai-st.warn{background:var(--amber-bg);border-color:rgba(212,136,58,0.28);color:#e8b870;}
+    .ai-st.off{background:var(--red-bg);border-color:rgba(192,80,80,0.25);color:#e8a09a;}
+    .ai-dot{width:7px;height:7px;border-radius:50%;background:currentColor;}
+    .ai-box{border:1px solid var(--border);border-radius:10px;background:rgba(7,5,2,0.7);color:var(--ink);min-height:120px;padding:13px;font-size:0.82rem;line-height:1.58;white-space:pre-wrap;font-family:var(--font);}
+    .ctrl{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);flex-wrap:wrap;}
+    .ctrl-lbl{font-size:0.74rem;color:var(--dim);margin-right:auto;font-family:var(--mono);}
+    .tbl{width:100%;border-collapse:collapse;font-size:0.8rem;}
+    .tbl th{padding:9px 12px;text-align:left;font-size:0.67rem;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:var(--muted);border-bottom:1px solid var(--border);background:rgba(7,5,2,0.4);}
+    .tbl td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+    .tbl tbody tr:last-child td{border-bottom:none;}
+    .tbl tbody tr:hover td{background:rgba(201,169,110,0.04);}
+    @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr);}.gr2{grid-template-columns:1fr;}.gr3{grid-template-columns:1fr 1fr;}}
+    @media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr);}.gr3{grid-template-columns:1fr;}}
+    @media(max-width:440px){.kpis{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div id="logout-bar"></div>
+  <div class="wrap">
+    <header class="hdr">
+      <div>
+        <div class="wm">Foodie <em>Bar</em></div>
+        <div class="hdr-sub">People &amp; Payroll Management</div>
+        <div class="hdr-meta" id="hdrMeta">Loading&hellip;</div>
+      </div>
+      <div class="hdr-r">
+        <span class="rbadge">HR</span>
+        <button id="refreshHdrBtn" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;">&#8635;</button>
+      </div>
+    </header>
+    <div class="cmd">
+      <div class="live-dot"><span class="pulse"></span><span>Live</span></div>
+      <div class="sep"></div>
+      <button class="btn btn-gold" id="refreshBtn">&#8635; Refresh</button>
+      <div class="sep"></div>
+      <button class="btn btn-ghost" id="exportPayrollBtn">&#128196; Export Payroll</button>
+      <button class="btn btn-ghost" id="addStaffBtn">&#43; Add Staff</button>
+      <span class="clock" id="pageClock">--:--:--</span>
+    </div>
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-bar" style="background:var(--gold);"></div>
+        <div class="kpi-b">
+          <div class="kpi-lbl">Total Headcount</div>
+          <div class="kpi-val" id="kpiHeadcount">21</div>
+          <div class="kpi-tr">
+            <span class="pill pg" id="kpiHeadcountPill">&#8593; +1</span>
+            <span class="kpi-sub">active staff</span>
+          </div>
+          <div class="spk"><canvas id="sparkHeadcount"></canvas></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-bar" style="background:var(--green);"></div>
+        <div class="kpi-b">
+          <div class="kpi-lbl">On Shift Today</div>
+          <div class="kpi-val" id="kpiOnShift">16</div>
+          <div class="kpi-tr">
+            <span class="pill pg" id="kpiOnShiftPill">&#10003; Rostered</span>
+            <span class="kpi-sub">of 21 total</span>
+          </div>
+          <div class="spk"><canvas id="sparkOnShift"></canvas></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-bar" style="background:var(--amber);"></div>
+        <div class="kpi-b">
+          <div class="kpi-lbl">Payroll MTD</div>
+          <div class="kpi-val" id="kpiPayroll">R 96,200</div>
+          <div class="kpi-tr">
+            <span class="pill pa" id="kpiPayrollPill">&#8593; +3%</span>
+            <span class="kpi-sub">month to date</span>
+          </div>
+          <div class="spk"><canvas id="sparkPayroll"></canvas></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-bar" style="background:var(--gold);"></div>
+        <div class="kpi-b">
+          <div class="kpi-lbl">Avg Wage/hr</div>
+          <div class="kpi-val" id="kpiWageHr">R 48</div>
+          <div class="kpi-tr">
+            <span class="pill po" id="kpiWageHrPill">&#8594; Stable</span>
+            <span class="kpi-sub">across all roles</span>
+          </div>
+          <div class="spk"><canvas id="sparkWageHr"></canvas></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-bar" style="background:var(--amber);"></div>
+        <div class="kpi-b">
+          <div class="kpi-lbl">Leave Requests</div>
+          <div class="kpi-val" id="kpiLeave">3</div>
+          <div class="kpi-tr">
+            <span class="pill pa" id="kpiLeavePill">&#8593; +1</span>
+            <span class="kpi-sub">pending approval</span>
+          </div>
+          <div class="spk"><canvas id="sparkLeave"></canvas></div>
+        </div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-bar" style="background:var(--green);"></div>
+        <div class="kpi-b">
+          <div class="kpi-lbl">Turnover Rate</div>
+          <div class="kpi-val" id="kpiTurnover">8%</div>
+          <div class="kpi-tr">
+            <span class="pill pg" id="kpiTurnoverPill">&#8595; -2%</span>
+            <span class="kpi-sub">rolling 90 days</span>
+          </div>
+          <div class="spk"><canvas id="sparkTurnover"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="gr2" style="margin-bottom:22px;">
+      <div class="card">
+        <div class="ch"><div><div class="ct">Department Headcount</div><div class="cs">Staff distribution by role</div></div></div>
+        <div style="position:relative;height:185px;"><canvas id="deptChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div><div class="ct">Monthly Payroll Breakdown</div><div class="cs">Cost allocation by shift tier</div></div></div>
+        <div style="display:grid;gap:0;">
+          <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);"><span style="font-size:0.8rem;color:var(--muted);">Day Shift (06:00–14:00)</span><span style="font-size:1rem;font-weight:600;color:var(--gold);font-family:var(--serif);">R 28,400</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);"><span style="font-size:0.8rem;color:var(--muted);">Evening Shift (14:00–22:00)</span><span style="font-size:1rem;font-weight:600;color:var(--gold);font-family:var(--serif);">R 38,600</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);"><span style="font-size:0.8rem;color:var(--muted);">Night Shift (22:00–06:00)</span><span style="font-size:1rem;font-weight:600;color:var(--gold);font-family:var(--serif);">R 29,200</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);"><span style="font-size:0.8rem;color:var(--muted);">Benefits &amp; Levies</span><span style="font-size:1rem;font-weight:600;font-family:var(--serif);">R 12,800</span></div>
+          <div style="display:flex;justify-content:space-between;padding:9px 0;"><span style="font-size:0.8rem;font-weight:600;color:var(--ink);">Total MTD</span><span style="font-size:1.15rem;font-weight:600;color:var(--amber);font-family:var(--serif);">R 109,000</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="gr2">
+      <div class="card">
+        <div class="ch"><div><div class="ct">Staff Directory</div><div class="cs">All active employees from Key Vault</div></div></div>
+        <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th>Shift</th><th>Salary</th></tr></thead><tbody id="staffBody"><tr><td colspan="4" style="color:var(--muted);text-align:center;">Loading…</td></tr></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div><div class="ct">HR AI Assistant</div><div class="cs">People analytics &amp; compliance guidance</div></div><span class="ai-st" id="aiStatus"><span class="ai-dot"></span>Checking</span></div>
+        <div style="margin:12px 0;"><button class="btn btn-gold" id="aiTrigger">Generate HR Insight</button></div>
+        <pre class="ai-box" id="aiResponse">Checking Azure OpenAI…</pre>
+      </div>
+    </div>
+    <div class="ctrl">
+      <span class="ctrl-lbl" id="lastRefreshed">Last refreshed: just now</span>
+      <button class="btn btn-gold" id="refreshDataBtn">&#8635; Refresh Data</button>
+    </div>
+  </div>
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(["hr"]);</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="hr-dashboard.js"></script>
+</body>
+</html>

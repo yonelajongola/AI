@@ -1,0 +1,6 @@
+.env
+node_modules
+.env.local
+.automation.env
+deploy.zip
+*.log

@@ -1,0 +1,14 @@
+{
+  "staffList": [
+    {
+      "empId": "FBXXX",
+      "firstName": "Sample",
+      "lastName": "User",
+      "role": "Role",
+      "department": "Department",
+      "salaryZar": 0,
+      "shift": "Day",
+      "email": "sample.user@example.com"
+    }
+  ]
+}

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payslip | Foodie Bar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#080603; --deep:#0D0A06; --surface:#14100A; --card:#1C1812;
+      --border:rgba(201,169,110,0.14); --border-hi:rgba(201,169,110,0.32);
+      --gold:#C9A96E; --gold-bg:rgba(201,169,110,0.10);
+      --green:#2A9052; --green-bg:rgba(42,144,82,0.11);
+      --red:#C05050; --red-bg:rgba(192,80,80,0.11);
+      --amber:#D4883A; --amber-bg:rgba(212,136,58,0.11);
+      --ink:#F5EDD8; --ink-dim:#B8A898; --muted:#7A6E62; --dim:#4A4138;
+      --radius:13px; --shadow:0 4px 28px rgba(0,0,0,0.42);
+      --font:'Sora',system-ui,sans-serif;
+      --serif:'Cormorant Garamond',Georgia,serif;
+      --mono:'JetBrains Mono',monospace;
+    }
+    body {
+      font-family: var(--font);
+      background: radial-gradient(ellipse at 8% 0%, rgba(201,169,110,0.07) 0%, transparent 50%),
+                  linear-gradient(168deg, #100D08 0%, #0A0804 60%, #060402 100%);
+      color: var(--ink); line-height: 1.5; min-height: 100vh;
+    }
+    #logout-bar { background: var(--deep) !important; border-bottom: 1px solid var(--border) !important; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px 64px; }
+    .hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 26px 0 22px; border-bottom: 1px solid var(--border);
+      margin-bottom: 28px; gap: 16px; flex-wrap: wrap;
+    }
+    .wm { font-family: var(--serif); font-size: clamp(1.4rem,2vw,1.75rem); font-weight: 600; letter-spacing: -0.02em; }
+    .wm em { font-style: italic; color: var(--gold); }
+    .hdr-sub { font-size: 0.67rem; color: var(--muted); margin-top: 3px; letter-spacing: 0.22em; text-transform: uppercase; }
+    .hdr-sub span { color: var(--gold); }
+    .hdr-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px;
+      border-radius: 8px; font-family: var(--font); font-size: 0.78rem;
+      font-weight: 600; cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover:not(:disabled) { opacity: 0.85; transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+    .btn-gold { background: linear-gradient(135deg, #E2B96A, #A8823F); color: #0a0703; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      box-shadow: var(--shadow); border: 1px solid var(--border); overflow: hidden;
+    }
+    /* ── Auth Gate ── */
+    .auth-gate {
+      padding: 48px 40px; text-align: center;
+    }
+    .auth-gate h2 { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; margin-bottom: 6px; }
+    .auth-gate p { font-size: 0.82rem; color: var(--muted); margin-bottom: 28px; }
+    .auth-input {
+      width: 100%; max-width: 360px; padding: 10px 14px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; color: var(--ink); font-family: var(--mono);
+      font-size: 0.85rem; outline: none; margin-bottom: 12px;
+    }
+    .auth-input:focus { border-color: var(--gold); }
+    .auth-err {
+      display: none; background: var(--red-bg); border: 1px solid rgba(192,80,80,0.25);
+      border-radius: 8px; color: #e8a09a; font-size: 0.78rem; padding: 9px 14px;
+      margin-top: 10px; max-width: 360px; margin-left: auto; margin-right: auto;
+    }
+    .auth-err.visible { display: block; }
+    /* ── Document ── */
+    .doc-masthead {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 28px 32px 22px; border-bottom: 1px solid var(--border);
+      gap: 20px; flex-wrap: wrap;
+    }
+    .doc-brand { font-family: var(--serif); }
+    .doc-brand h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); line-height: 1.1; }
+    .doc-brand h1 em { font-style: italic; color: var(--gold); }
+    .doc-brand p { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+    .doc-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+    .doc-chip {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 14px; text-align: center;
+    }
+    .doc-chip span { display: block; font-size: 0.64rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
+    .doc-chip strong { font-family: var(--mono); font-size: 0.82rem; color: var(--ink); font-weight: 500; }
+    /* ── Highlight band ── */
+    .highlight-band {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+    .hb-item { padding: 18px 24px; border-right: 1px solid var(--border); }
+    .hb-item:last-child { border-right: none; }
+    .hb-item span { display: block; font-size: 0.67rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 5px; }
+    .hb-item strong { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; color: var(--ink); }
+    .hb-item.net strong { font-size: 1.7rem; color: var(--gold); }
+    /* ── Sections ── */
+    .doc-section { padding: 22px 32px; border-bottom: 1px solid var(--border); }
+    .doc-section:last-of-type { border-bottom: none; }
+    .doc-section h3 { font-family: var(--serif); font-size: 1rem; font-weight: 600; color: var(--gold); margin-bottom: 14px; letter-spacing: 0.02em; }
+    .payslip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 0; }
+    .payslip-row { display: contents; }
+    .payslip-label { font-size: 0.78rem; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .payslip-value { font-size: 0.82rem; color: var(--ink); font-family: var(--mono); padding: 6px 0; border-bottom: 1px solid var(--border); text-align: right; }
+    .payslip-value.bad { color: var(--red); }
+    .fin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+    /* ── Signature ── */
+    .sig-band {
+      padding: 24px 32px 22px; display: flex; justify-content: space-between;
+      align-items: flex-end; border-top: 1px solid var(--border); gap: 20px; flex-wrap: wrap;
+    }
+    .sig-item span { display: block; font-size: 0.7rem; color: var(--muted); margin-bottom: 22px; }
+    .sig-line { width: 180px; height: 1px; background: var(--border-hi); }
+    .sig-item p { font-size: 0.68rem; color: var(--dim); margin-top: 4px; }
+    .doc-footer {
+      padding: 14px 32px; background: rgba(7,5,2,0.5);
+      font-size: 0.68rem; color: var(--dim); border-top: 1px solid var(--border);
+      font-style: italic; text-align: center;
+    }
+    /* ── Print ── */
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      #logout-bar, .hdr { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #ddd; border-radius: 0; }
+      .doc-masthead, .highlight-band, .doc-section, .sig-band, .doc-footer { color: #111 !important; }
+      .payslip-label, .doc-chip span { color: #555 !important; }
+      .payslip-value, .doc-chip strong, .hb-item strong { color: #111 !important; font-family: monospace; }
+      .hb-item.net strong { color: #b07800 !important; }
+      .doc-section h3 { color: #b07800 !important; }
+      .doc-brand h1 em { color: #b07800 !important; }
+    }
+    @media(max-width:680px) {
+      .highlight-band { grid-template-columns: 1fr 1fr; }
+      .hb-item { border-right: none; border-bottom: 1px solid var(--border); }
+      .hb-item:last-child { border-bottom: none; }
+      .fin-grid { grid-template-columns: 1fr; }
+      .doc-masthead { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div id="logout-bar"></div>
+  <div class="wrap">
+    <header class="hdr">
+      <div>
+        <div class="wm">Foodie <em>Bar</em></div>
+        <div class="hdr-sub">Payroll Document &mdash; <span id="payslipMonth">Loading&hellip;</span></div>
+      </div>
+      <div class="hdr-r">
+        <a class="btn btn-ghost" href="dashboard.html">&#8592; Dashboard</a>
+        <button class="btn btn-gold" id="printPayslipBtn" disabled>&#128438; Print / PDF</button>
+      </div>
+    </header>
+
+    <div class="card" id="payslipCard">
+
+      <!-- Auth gate -->
+      <section class="auth-gate" id="payslipAuthPanel">
+        <h2>Payslip <em style="font-style:italic;color:var(--gold);">Authorization</em></h2>
+        <p>This document requires a signed short-lived authorization code.</p>
+        <form id="payslipAuthForm">
+          <input class="auth-input" id="payslipAuthCodeInput" name="authCode" type="text"
+                 autocomplete="off" placeholder="Auto-generated secure code" />
+          <br />
+          <button type="submit" class="btn btn-gold" style="margin-top:4px;">Unlock Payslip</button>
+        </form>
+        <div class="auth-err" id="payslipAuthError" role="alert"></div>
+      </section>
+
+      <!-- Payslip document -->
+      <div id="payslipContent" hidden>
+        <div class="doc-masthead">
+          <div class="doc-brand">
+            <h1>Foodie <em>Bar</em></h1>
+            <p>FOODIEBAR (PTY) LTD &mdash; Payroll Office</p>
+            <p>Johannesburg, South Africa</p>
+          </div>
+          <div class="doc-chips">
+            <div class="doc-chip"><span>Document</span><strong>Payslip</strong></div>
+            <div class="doc-chip"><span>Period</span><strong id="payslipPeriodBadge">&mdash;</strong></div>
+            <div class="doc-chip"><span>Status</span><strong style="color:var(--green);">Issued</strong></div>
+          </div>
+        </div>
+
+        <div class="highlight-band">
+          <div class="hb-item">
+            <span>Employee</span>
+            <strong id="payslipEmployeeName">&mdash;</strong>
+          </div>
+          <div class="hb-item">
+            <span>Employee ID</span>
+            <strong id="payslipEmployeeId">&mdash;</strong>
+          </div>
+          <div class="hb-item">
+            <span>Department</span>
+            <strong id="payslipDepartment">&mdash;</strong>
+          </div>
+          <div class="hb-item net">
+            <span>Net Pay</span>
+            <strong id="netPayValue">R 0.00</strong>
+          </div>
+        </div>
+
+        <div class="doc-section">
+          <h3>Employee Details</h3>
+          <div class="payslip-grid" id="employeeDetails"></div>
+        </div>
+
+        <div class="doc-section">
+          <div class="fin-grid">
+            <div>
+              <h3>Earnings</h3>
+              <div class="payslip-grid" id="earningsDetails"></div>
+            </div>
+            <div>
+              <h3>Deductions</h3>
+              <div class="payslip-grid" id="deductionsDetails"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="doc-section">
+          <h3>Payment Details</h3>
+          <div class="payslip-grid" id="paymentDetails"></div>
+        </div>
+
+        <div class="doc-section">
+          <h3>Notes</h3>
+          <p style="font-size:0.82rem;color:var(--ink-dim);line-height:1.7;" id="payslipNotes">Loading&hellip;</p>
+        </div>
+
+        <div class="sig-band">
+          <div class="sig-item">
+            <span>Authorized Signature</span>
+            <div class="sig-line"></div>
+            <p>Payroll Office</p>
+          </div>
+          <div class="sig-item" style="text-align:right;">
+            <span>Date Issued</span>
+            <div class="sig-line" style="margin-left:auto;"></div>
+            <p id="sigDate"></p>
+          </div>
+        </div>
+
+        <div class="doc-footer">
+          This document is system-generated for official payroll use. Confidential &mdash; for named employee only. Save as PDF for formal distribution.
+        </div>
+      </div><!-- /payslipContent -->
+
+    </div><!-- /payslipCard -->
+  </div>
+
+  <script src="/api/auth/bootstrap.js"></script>
+  <script src="auth.js"></script>
+  <script>var _session = window.ForkAuth.requireAuth(null);</script>
+  <script>
+    (function() {
+      var sd = document.getElementById('sigDate');
+      if (sd) sd.textContent = new Date().toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'});
+    }());
+  </script>
+  <script src="payslip-view.js"></script>
+</body>
+</html>
