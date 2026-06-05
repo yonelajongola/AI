@@ -184,7 +184,7 @@
       var s  = await sr.json();
       if (!s.allowed) { setAiStatus('Restricted','off'); setAiResponse('AI not enabled for this role.'); [btn,exp].forEach(function(b){if(b)b.disabled=true;}); return; }
       if (!s.configured) { setAiStatus('Setup Needed','warn'); setAiResponse('Azure OpenAI not configured.'); [btn,exp].forEach(function(b){if(b)b.disabled=true;}); return; }
-      setAiStatus('Live','live');
+      setAiStatus('Connected','live');
       if (btn) {
         btn.onclick = function () {
           btn.disabled=true;
@@ -206,7 +206,7 @@
           document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
         };
       }
-      setAiResponse('Shift live. Click "Generate Shift Insight" for an AI-powered floor briefing.');
+      setAiResponse('Shift active. Click "Generate Shift Insight" for an AI-powered floor briefing.');
     } catch(err) {
       setAiStatus('Offline','off');
       setAiResponse('Azure OpenAI unavailable: '+String(err.message||err));
@@ -234,12 +234,12 @@
     var sub   = byId('mgrStaffSub');
     var meta  = byId('mgrActiveShiftMeta');
     try {
-      var r = await fetch('/api/secure/staff',{cache:'no-store',credentials:'same-origin'});
+      var r = await fetch('/api/dashboard/view',{cache:'no-store',credentials:'same-origin'});
       if (!r.ok) throw new Error(r.status);
       var d = await r.json();
-      var list = Array.isArray(d.staffList) ? d.staffList : [];
+      var list = d && d.dashboard && Array.isArray(d.dashboard.employeeRows) ? d.dashboard.employeeRows : [];
       var floorRoles = ['waiter','supervisor','manager','assistant manager'];
-      var floor = list.filter(function(s){ return floorRoles.includes((s.role||'').toLowerCase()); });
+      var floor = list.filter(function(s){ return floorRoles.includes((s.Role||'').toLowerCase()); });
       if (sub) sub.textContent = floor.length + ' floor staff loaded';
       if (meta) meta.textContent = '14:00 – 22:00 · ' + floor.length + ' staff on shift';
       if (tbody) {
@@ -248,7 +248,7 @@
         tbody.innerHTML = floor.slice(0,8).map(function(s,i){
           var st = statuses[i%statuses.length];
           var cls = st==='On Floor'?'chip-on':st==='On Break'?'chip-brk':'chip-off';
-          return '<tr><td>'+esc(s.name||'—')+'</td><td style="color:var(--muted);">'+esc(s.role||'—')+'</td><td style="color:var(--muted);">Evening</td><td><span class="m-status-chip '+cls+'">'+esc(st)+'</span></td></tr>';
+          return '<tr><td>'+esc(s.Name||'—')+'</td><td style="color:var(--muted);">'+esc(s.Role||'—')+'</td><td style="color:var(--muted);">'+esc(s.Shift||'Evening')+'</td><td><span class="m-status-chip '+cls+'">'+esc(st)+'</span></td></tr>';
         }).join('');
       }
     } catch(_) {

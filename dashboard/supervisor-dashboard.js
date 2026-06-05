@@ -28,7 +28,7 @@
   ];
 
   var SUPERVISOR_REALTIME_FEATURES = [
-    "Live staff check-ins and on-duty visibility.",
+    "Staff check-ins and on-duty visibility.",
     "Real-time alerts for low coverage thresholds.",
     "Shift coverage monitoring across departments.",
     "30-second auto-refresh cycle."
@@ -620,7 +620,7 @@
     if (!el) return [];
 
     if (!rows.length) {
-      el.innerHTML = "<li>Live shift data unavailable. Connect to Key Vault for real-time alerts.</li>";
+      el.innerHTML = "<li>Shift data unavailable. Connect to Key Vault for real-time alerts.</li>";
       return [];
     }
 
@@ -789,7 +789,7 @@
 
       if (!status.allowed) {
         setSupervisorAIStatus("Restricted", "off");
-        setSupervisorAIResponse("Live AI responses are not enabled for this signed-in role.", "error");
+        setSupervisorAIResponse("AI responses are not enabled for this signed-in role.", "error");
         if (trigger)   trigger.disabled   = true;
         if (exportBtn) exportBtn.disabled = true;
         return;
@@ -803,12 +803,12 @@
         return;
       }
 
-      setSupervisorAIStatus("Live", "live");
+      setSupervisorAIStatus("Connected", "live");
       if (trigger)   trigger.disabled   = false;
       if (exportBtn) exportBtn.disabled = false;
 
       async function requestInsight() {
-        setSupervisorAIResponse("Generating live supervisor insight from Azure OpenAI…", "pending");
+        setSupervisorAIResponse("Generating supervisor insight from Azure OpenAI…", "pending");
         var res    = await fetch("/api/ai/role-insight", {
           method: "POST", credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
@@ -817,7 +817,7 @@
         var result = await res.json();
         if (!res.ok) throw new Error(result.error || "Unable to generate supervisor AI response.");
         setSupervisorAIResponse(result.content || "No supervisor insight returned.");
-        addLog("Generated live AI workforce insight.", "action");
+        addLog("Generated AI workforce insight.", "action");
       }
 
       async function exportSummary() {

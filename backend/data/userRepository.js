@@ -1,8 +1,11 @@
 // Data Access Layer: User data and password verification
 const bcrypt = require('bcrypt');
 const users = [
-  // Example user; replace with DB or env integration
-  { email: 'admin@foodiebar.com', passwordHash: '$2b$10$example', role: 'admin' }
+  {
+    email: 'test@example.com',
+    passwordHash: bcrypt.hashSync('password123', 10),
+    role: 'admin'
+  }
 ];
 
 async function getUserByEmail(email) {

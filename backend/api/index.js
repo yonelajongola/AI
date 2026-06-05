@@ -1,7 +1,6 @@
 // API Layer: Handles HTTP endpoints and routing
 const express = require('express');
 const bodyParser = require('body-parser');
-const session = require('express-session');
 const { authenticate } = require('../security/auth');
 const { getUserService } = require('../services/userService');
 

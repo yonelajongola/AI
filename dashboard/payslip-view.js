@@ -3,11 +3,24 @@
     return document.getElementById(id);
   }
 
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeTone(value) {
+    return /^[a-z0-9_-]+$/i.test(String(value || "")) ? String(value || "") : "";
+  }
+
   function row(label, value, tone) {
     return [
       '<div class="payslip-row">',
-      '<span class="payslip-label">' + label + '</span>',
-      '<span class="payslip-value ' + (tone || "") + '">' + value + '</span>',
+      '<span class="payslip-label">' + esc(label) + '</span>',
+      '<span class="payslip-value ' + safeTone(tone) + '">' + esc(value) + '</span>',
       '</div>'
     ].join('');
   }
@@ -23,7 +36,7 @@
   function showError(message) {
     var card = byId('payslipCard');
     if (!card) return;
-    card.innerHTML = '<section class="payslip-section"><h3>Unable To Load Payslip</h3><p class="summary-text">' + message + '</p></section>';
+    card.innerHTML = '<section class="payslip-section"><h3>Unable To Load Payslip</h3><p class="summary-text">' + esc(message) + '</p></section>';
   }
 
   function showAuthError(message) {

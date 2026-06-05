@@ -1,35 +1,54 @@
-// Unit Tests for Backend Services
 const assert = require('assert');
+const { authenticate } = require('../security/auth');
 const { getUserService } = require('../services/userService');
 
 describe('User Service', () => {
-  it('should return user on valid credentials', async () => {
+  it('returns user on valid credentials', async () => {
     const userService = getUserService();
-    // Mock user data
     const user = await userService.login('test@example.com', 'password123');
-    assert(user === null || user.email === 'test@example.com');
+    assert.deepStrictEqual(user, { email: 'test@example.com', role: 'admin' });
   });
 
-  it('should return null on invalid credentials', async () => {
+  it('returns null on invalid credentials', async () => {
     const userService = getUserService();
     const user = await userService.login('invalid@example.com', 'wrongpassword');
-    assert(user === null);
+    assert.strictEqual(user, null);
   });
 });
 
-// Integration Tests
-describe('API Integration', () => {
-  it('should return 401 on missing auth', async () => {
-    // Mock API call without credentials
-    const response = { status: 401 };
-    assert.strictEqual(response.status, 401);
+describe('Auth Middleware', () => {
+  it('returns 401 on missing session user', () => {
+    let statusCode = null;
+    let payload = null;
+    const req = { session: {} };
+    const res = {
+      status(code) {
+        statusCode = code;
+        return this;
+      },
+      json(body) {
+        payload = body;
+        return this;
+      }
+    };
+
+    authenticate(req, res, () => {
+      throw new Error('next should not be called');
+    });
+
+    assert.strictEqual(statusCode, 401);
+    assert.deepStrictEqual(payload, { success: false, message: 'Unauthorized' });
   });
 
-  it('should return 200 on valid auth', async () => {
-    // Mock API call with valid credentials
-    const response = { status: 200 };
-    assert.strictEqual(response.status, 200);
+  it('allows requests with a session user', () => {
+    let nextCalled = false;
+    const req = { session: { user: { email: 'test@example.com', role: 'admin' } } };
+    const res = {};
+
+    authenticate(req, res, () => {
+      nextCalled = true;
+    });
+
+    assert.strictEqual(nextCalled, true);
   });
 });
-
-module.exports = { describe, it };

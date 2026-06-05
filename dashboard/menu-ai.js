@@ -54,6 +54,15 @@
     document.head.appendChild(s);
   }
 
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   // ── Rendering ─────────────────────────────────────────────────────────────
   function allergenPillClass(a) {
     if (a.toLowerCase().includes("dairy") || a.toLowerCase().includes("egg")) return "mai-pill-yellow";
@@ -65,48 +74,53 @@
   function renderPanel(data, allItems) {
     const container = document.getElementById("menuAiPanel");
     if (!container) return;
+    data.relevantItems = Array.isArray(data.relevantItems) ? data.relevantItems : [];
+    data.topSellers = Array.isArray(data.topSellers) ? data.topSellers : [];
+    data.allergenSummary = Array.isArray(data.allergenSummary) ? data.allergenSummary : [];
+    data.lowStockAlerts = Array.isArray(data.lowStockAlerts) ? data.lowStockAlerts : [];
+    allItems = Array.isArray(allItems) ? allItems : [];
 
     const sourceLabel = data.source === "mongodb"
       ? "🟢 MongoDB"
       : "🟡 In-memory seed (set MONGODB_URI to connect)";
 
     const lowStockHtml = data.lowStockAlerts.length
-      ? `<div class="mai-low-stock"><span>⚠</span><span><strong>Low stock:</strong> ${data.lowStockAlerts.join(", ")} — inform kitchen and trigger restock.</span></div>`
+      ? `<div class="mai-low-stock"><span>⚠</span><span><strong>Low stock:</strong> ${data.lowStockAlerts.map(esc).join(", ")} — inform kitchen and trigger restock.</span></div>`
       : "";
 
     const relevantItemsHtml = data.relevantItems.slice(0, 6).map(item => `
       <li>
-        <span class="emoji">${item.emoji}</span>
-        <span class="label"><strong>${item.name}</strong><br>
-          ${item.allergens.map(a => `<span class="mai-pill ${allergenPillClass(a)}">${a}</span>`).join("")}
+        <span class="emoji">${esc(item.emoji)}</span>
+        <span class="label"><strong>${esc(item.name)}</strong><br>
+          ${(Array.isArray(item.allergens) ? item.allergens : []).map(a => `<span class="mai-pill ${allergenPillClass(a)}">${esc(a)}</span>`).join("")}
         </span>
-        <span class="meta">${item.dailySales} orders/day</span>
+        <span class="meta">${esc(item.dailySales)} orders/day</span>
       </li>`).join("");
 
     const topSellersHtml = data.topSellers.map(item => `
       <li>
-        <span class="emoji">${item.emoji}</span>
-        <span class="label">${item.name}</span>
-        <span class="meta">R${item.price} · ${item.dailySales}/day</span>
+        <span class="emoji">${esc(item.emoji)}</span>
+        <span class="label">${esc(item.name)}</span>
+        <span class="meta">R${esc(item.price)} · ${esc(item.dailySales)}/day</span>
       </li>`).join("");
 
     const allergenPillsHtml = data.allergenSummary.map(a =>
-      `<span class="mai-pill ${allergenPillClass(a)}">${a}</span>`
+      `<span class="mai-pill ${allergenPillClass(a)}">${esc(a)}</span>`
     ).join("");
 
     const itemOptions = allItems.map(i =>
-      `<option value="${i.id}">${i.emoji} ${i.name}</option>`
+      `<option value="${esc(i.id)}">${esc(i.emoji)} ${esc(i.name)}</option>`
     ).join("");
 
     container.innerHTML = `
       <div class="mai-header">
-        <div class="mai-title">🤖 <span>Food Intelligence &amp; AI Safety</span> <span class="mai-badge">Live</span></div>
-        <div class="mai-source">${sourceLabel}</div>
+        <div class="mai-title">🤖 <span>Food Intelligence &amp; AI Safety</span> <span class="mai-badge">Active</span></div>
+        <div class="mai-source">${esc(sourceLabel)}</div>
       </div>
       <div class="mai-body">
         <div class="mai-insight">
           <div class="mai-insight-icon">🧠</div>
-          <div class="mai-insight-text"><strong>AI Recommendation:</strong> ${data.aiInsight}</div>
+          <div class="mai-insight-text"><strong>AI Recommendation:</strong> ${esc(data.aiInsight)}</div>
         </div>
         <div class="mai-row">
           <div class="mai-card">
@@ -132,7 +146,7 @@
         </div>
       </div>
       <div class="mai-footer">
-        <span>FoodieBar Food Intelligence · ${data.totalMenuItems} menu items in database</span>
+        <span>FoodieBar Food Intelligence · ${esc(data.totalMenuItems)} menu items in database</span>
         <span>Powered by MongoDB + AI Rules Engine</span>
       </div>
     `;
@@ -153,9 +167,9 @@
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || r.status);
-        resultEl.innerHTML = `<div class="mai-check-result ${d.conflict ? "mai-check-warn" : "mai-check-ok"}">${d.conflict ? "⚠" : "✅"} <strong>${d.aiSuggestion}</strong></div>`;
+        resultEl.innerHTML = `<div class="mai-check-result ${d.conflict ? "mai-check-warn" : "mai-check-ok"}">${d.conflict ? "⚠" : "✅"} <strong>${esc(d.aiSuggestion)}</strong></div>`;
       } catch (err) {
-        resultEl.innerHTML = `<div class="mai-check-result mai-check-warn">⚠ Check failed: ${err.message}</div>`;
+        resultEl.innerHTML = `<div class="mai-check-result mai-check-warn">⚠ Check failed: ${esc(err.message)}</div>`;
       }
     });
   }
@@ -178,7 +192,7 @@
       renderPanel(insightData, itemsData.items || []);
     } catch (err) {
       const container2 = document.getElementById("menuAiPanel");
-      if (container2) container2.innerHTML = `<div style="padding:20px;color:#D95F5F;font-size:13px;">⚠ Food intelligence unavailable: ${err.message}</div>`;
+      if (container2) container2.innerHTML = `<div style="padding:20px;color:#D95F5F;font-size:13px;">⚠ Food intelligence unavailable: ${esc(err.message)}</div>`;
     }
   }
 

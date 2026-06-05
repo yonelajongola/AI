@@ -8,10 +8,10 @@
   ];
 
   var OWNER_REALTIME_FEATURES = [
-    "Live revenue streaming and trend movement.",
+    "Real-time revenue streaming and trend movement.",
     "Real-time payroll pressure monitoring.",
     "AI anomaly alerts for executive escalation.",
-    "Live operational overview across departments."
+    "Real-time operational overview across departments."
   ];
 
   var OWNER_AZURE_SERVICES = [
@@ -130,7 +130,7 @@
 
       if (!status.allowed) {
         setOwnerAiStatus("Restricted", "off");
-        setOwnerAiResponse("Live AI responses are not enabled for this signed-in role.");
+        setOwnerAiResponse("AI responses are not enabled for this signed-in role.");
         if (trigger) trigger.disabled = true;
         if (exportBtn) exportBtn.disabled = true;
         return;
@@ -144,12 +144,12 @@
         return;
       }
 
-      setOwnerAiStatus("Live", "live");
+      setOwnerAiStatus("Connected", "live");
       if (trigger) trigger.disabled = false;
       if (exportBtn) exportBtn.disabled = false;
 
       async function requestInsight() {
-        setOwnerAiResponse("Generating a live owner response from Azure OpenAI.");
+        setOwnerAiResponse("Generating an owner response from Azure OpenAI.");
         var response = await fetch("/api/ai/role-insight", {
           method: "POST",
           credentials: "same-origin",

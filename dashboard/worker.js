@@ -35,7 +35,7 @@
       var s  = await sr.json();
       if (!s.allowed)    { setAiStatus('Restricted','off'); setAiResponse('AI not enabled for this role.'); if (btn) btn.disabled=true; return; }
       if (!s.configured) { setAiStatus('Setup Needed','warn'); setAiResponse('Azure OpenAI not configured.'); if (btn) btn.disabled=true; return; }
-      setAiStatus('Live','live');
+      setAiStatus('Connected','live');
       if (btn) {
         btn.onclick = function () {
           btn.disabled = true;

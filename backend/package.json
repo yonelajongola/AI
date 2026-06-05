@@ -7,7 +7,7 @@
     "start": "node server.js",
     "test": "mocha tests/**/*.test.js",
     "test:watch": "mocha --watch tests/**/*.test.js",
-    "lint": "eslint . || true"
+    "lint": "eslint ."
   },
   "dependencies": {
     "bcrypt": "^5.1.0",

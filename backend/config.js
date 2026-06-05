@@ -1,5 +1,11 @@
 // Environment and tenant config loader
-require('dotenv').config();
+try {
+  require('dotenv').config();
+} catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND') {
+    throw error;
+  }
+}
 
 const ENV = process.env.NODE_ENV || 'development';
 const TENANT = process.env.TENANT || 'default';

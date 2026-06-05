@@ -7,7 +7,7 @@
     "start": "node server.js",
     "start:env": "node --env-file=.env server.js",
     "dev": "node --env-file=.env.local server.js",
-    "validate": "node --check server.js && node --check realtime-data.js && node --check dashboard/login.js && node --check dashboard/dashboard.js",
+    "validate": "node --check server.js && node --check realtime-data.js && for file in dashboard/*.js; do node --check \"$file\"; done",
     "automation:provision": "bash scripts/provision-infrastructure.sh",
     "automation:migrate": "bash scripts/migrate-data.sh",
     "automation:backup": "bash scripts/backup-restore.sh backup",

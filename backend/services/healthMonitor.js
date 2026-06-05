@@ -1,6 +1,5 @@
 // Automated Health Checks and Monitoring
 const logger = require('../logger');
-const axios = require('axios');
 
 class HealthMonitor {
   constructor(checkInterval = 60000) { // 60 seconds

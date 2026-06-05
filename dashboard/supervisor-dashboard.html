@@ -353,7 +353,7 @@
     <section class="panel sup-command-bar" aria-label="Quick operational actions">
       <div class="sup-command-bar-inner">
         <div class="sup-command-bar-title">
-          <span class="pulse-dot" id="livePulseDot" title="Live data connection" aria-hidden="true"></span>
+          <span class="pulse-dot" id="livePulseDot" title="Data connection" aria-hidden="true"></span>
           <span>Operations Control</span>
           <span class="sup-last-refresh" id="lastRefreshLabel">Last updated: —</span>
         </div>
@@ -373,12 +373,12 @@
         <div class="panel-head role-ai-head">
           <div>
             <h3>Supervisor AI Command Centre</h3>
-            <p>Live workforce prediction, staffing optimisation, and shift-balancing guidance</p>
+            <p>Workforce prediction, staffing optimisation, and shift-balancing guidance</p>
           </div>
           <span class="role-ai-statuspill" id="supervisorAiStatus">Checking</span>
         </div>
         <div class="role-ai-actions">
-          <button class="btn btn-primary role-ai-trigger" id="supervisorAiTrigger" type="button">Generate Live AI Insight</button>
+          <button class="btn btn-primary role-ai-trigger" id="supervisorAiTrigger" type="button">Generate AI Insight</button>
           <button class="btn btn-ghost" id="supervisorPowerBiExportBtn" type="button">Export Power BI Summary</button>
         </div>
         <pre class="role-ai-response pending" id="supervisorAiResponse">Checking Azure OpenAI availability for supervisor guidance.</pre>
@@ -421,7 +421,7 @@
       <article class="panel">
         <div class="panel-head">
           <h3>Employees per Shift</h3>
-          <p>Full-operation headcount by shift period — live from API</p>
+          <p>Full-operation headcount by shift period from API</p>
         </div>
         <canvas id="shiftChart" height="150"></canvas>
       </article>
@@ -435,7 +435,7 @@
       </article>
     </section>
 
-    <!-- ── Coverage Heatmap + Live Operations Feed ─────────── -->
+    <!-- ── Coverage Heatmap + Operations Feed ──────────────── -->
     <section class="grid-two supervisor-chart-grid">
       <article class="panel">
         <div class="panel-head">
@@ -462,11 +462,11 @@
 
       <article class="panel">
         <div class="panel-head">
-          <h3>Live Operations Feed</h3>
+          <h3>Operations Feed</h3>
           <p>Real-time workforce signals and escalation triggers</p>
         </div>
         <ul class="notice-list" id="supervisorLiveFeedList" aria-live="polite">
-          <li>Building live feed…</li>
+          <li>Building feed…</li>
         </ul>
       </article>
     </section>
@@ -500,10 +500,10 @@
       </div>
     </section>
 
-    <!-- ── Live Shift Schedule ─────────────────────────────── -->
+    <!-- ── Shift Schedule ──────────────────────────────────── -->
     <section class="panel">
       <div class="panel-head">
-        <h3>Live Shift Schedule</h3>
+        <h3>Shift Schedule</h3>
         <p>All staff — filterable by shift, department, and status</p>
       </div>
       <div class="sup-filter-row" role="group" aria-label="Table filters">
@@ -529,7 +529,7 @@
         </select>
       </div>
       <div class="staff-table-wrap">
-        <table class="staff-table" aria-label="Live shift schedule">
+        <table class="staff-table" aria-label="Shift schedule">
           <thead>
             <tr>
               <th>Name</th>
@@ -594,21 +594,6 @@
         <li>No actions recorded yet.</li>
       </ul>
       <button class="btn btn-ghost sup-quick-btn" id="btnClearLog" type="button" style="margin-top:12px;">Clear Log</button>
-    </section>
-
-    <!-- ── Access Control ─────────────────────────────────── -->
-    <section class="panel">
-      <div class="panel-head">
-        <h3>Access Control</h3>
-        <p>Role-scoped visibility and operational boundaries</p>
-      </div>
-      <ul class="notice-list">
-        <li>Workforce distribution, shift coverage, and department staffing are visible in this view.</li>
-        <li>No salary, payroll, or financial data is accessible to the Supervisor role.</li>
-        <li>No HR actions, payroll edits, or management controls are available here.</li>
-        <li>Shift schedule reflects all active staff; cross-shift historical reporting requires manager access.</li>
-        <li>All escalations and quick actions are logged per session for operational audit purposes.</li>
-      </ul>
     </section>
 
   </main>

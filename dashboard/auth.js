@@ -42,9 +42,37 @@
     }).join(" ");
   }
 
+  function normalize(str) {
+    return String(str || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function allowedAliases(value) {
+    var key = normalize(value);
+    var aliases = {
+      hr: ["hr-admin"],
+      inventory: ["stock-controller"],
+      "assistant-manager": ["assistant-manager"]
+    };
+    return [key].concat(aliases[key] || []);
+  }
+
+  function sessionAllows(session, allowedRoles) {
+    if (!allowedRoles) {
+      return true;
+    }
+
+    var role = normalize(session.role);
+    var profile = normalize(session.workerProfile);
+    return allowedRoles.some(function (allowed) {
+      return allowedAliases(allowed).some(function (alias) {
+        return alias === role || alias === profile;
+      });
+    });
+  }
+
   /**
    * Call on protected pages.
-   * allowedRoles: array of role strings, or null for any authenticated user.
+   * allowedRoles: array of role/profile strings, or null for any authenticated user.
    * Returns session or null (and redirects if unauthorised).
    */
   function requireAuth(allowedRoles) {
@@ -59,7 +87,7 @@
       redirectToLogin();
       return null;
     }
-    if (allowedRoles && allowedRoles.indexOf(session.role) === -1) {
+    if (!sessionAllows(session, allowedRoles)) {
       redirectToRoleHome(session);
       return null;
     }

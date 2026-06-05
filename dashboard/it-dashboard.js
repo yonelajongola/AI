@@ -31,12 +31,12 @@
     var el = byId('serviceHealth');
     if (!el) return;
     var services = [
-      {name:'Azure Key Vault',status:'Live',tone:'green'},
-      {name:'Azure OpenAI API',status:'Live',tone:'green'},
-      {name:'App Service (foodiebar-app-22864)',status:'Live',tone:'green'},
-      {name:'Auth Bootstrap API (/api/auth/bootstrap.js)',status:'Live',tone:'green'},
-      {name:'Staff Directory (/api/secure/staff)',status:'Live',tone:'green'},
-      {name:'AI Proxy (/api/ai/role-insight)',status:'Live',tone:'green'},
+      {name:'Azure Key Vault',status:'Connected',tone:'green'},
+      {name:'Azure OpenAI API',status:'Connected',tone:'green'},
+      {name:'App Service (foodiebar-app-22864)',status:'Connected',tone:'green'},
+      {name:'Auth Bootstrap API (/api/auth/bootstrap.js)',status:'Connected',tone:'green'},
+      {name:'Staff Directory (/api/secure/staff)',status:'Connected',tone:'green'},
+      {name:'AI Proxy (/api/ai/role-insight)',status:'Connected',tone:'green'},
     ];
     el.innerHTML = services.map(function(s){
       var c = s.tone==='green'?'var(--green)':s.tone==='amber'?'var(--amber)':'var(--red)';
@@ -55,7 +55,7 @@
       var s  = await sr.json();
       if (!s.allowed)    { setAiStatus('Restricted','off'); setAiResponse('AI not enabled for this role.'); if (btn) btn.disabled=true; return; }
       if (!s.configured) { setAiStatus('Setup Needed','warn'); setAiResponse('Azure OpenAI not configured.'); if (btn) btn.disabled=true; return; }
-      setAiStatus('Live','live');
+      setAiStatus('Connected','live');
       if (btn) {
         btn.onclick = function () {
           btn.disabled = true;

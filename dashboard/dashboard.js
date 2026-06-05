@@ -262,19 +262,19 @@
 
     byId("viewEyebrow").textContent = "Role-Based Dashboard";
     byId("viewTitle").innerHTML = "Foodie Bar<br />" + esc(profile.title || dashboard.segment || "Operations") + " View";
-    byId("viewSubtitle").textContent = profile.focus || "This workspace is automatically tailored to your role and access scope.";
-    byId("roleBadge").textContent = (dashboard.roleLabel || "User") + " Access";
+    byId("viewSubtitle").textContent = profile.focus || "This workspace is automatically tailored to your role and workflow.";
+    byId("roleBadge").textContent = (dashboard.roleLabel || "User") + " Workspace";
     byId("mainEmailText").textContent = "Main email: " + (session.username || "Not available");
 
-    byId("scopeTitle").textContent = profile.type || "Your data scope is enforced by role.";
-    byId("scopeText").textContent = profile.azureAccess || "Sensitive salary and payslip data is restricted according to role policy.";
+    byId("scopeTitle").textContent = profile.type || "Role workspace";
+    byId("scopeText").textContent = profile.focus || "Your dashboard highlights the metrics, actions, and records needed for this shift.";
 
     var bullets = [
-      "Azure scope: " + (profile.azureAccess || "Role-scoped operational data"),
-      "Microsoft Graph: " + (profile.graphAccess || "Role-based identity and assignment access")
+      "Dashboard: " + (dashboard.segment || dashboard.roleLabel || "Operations"),
+      "Workflow: " + ((dashboard.actions || [])[0] || "Review the priority actions below")
     ];
     (profile.powerBiPages || []).forEach(function (page) {
-      bullets.push("Power BI: " + page);
+      bullets.push("Report: " + page);
     });
     byId("scopeBullets").innerHTML = bullets.map(function (text) { return "<li>" + esc(text) + "</li>"; }).join("");
 

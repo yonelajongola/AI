@@ -80,6 +80,12 @@ const AZURE_OPENAI_DEPLOYMENT = String(process.env.AZURE_OPENAI_DEPLOYMENT || ""
 const AZURE_OPENAI_DEPLOYMENT_SECRET_NAME = String(process.env.AZURE_OPENAI_DEPLOYMENT_SECRET_NAME || "AzureOpenAIDeployment").trim();
 const AZURE_OPENAI_API_VERSION = String(process.env.AZURE_OPENAI_API_VERSION || "2024-10-21").trim();
 const INTERNAL_HEALTH_API_KEY = String(process.env.INTERNAL_HEALTH_API_KEY || "").trim();
+const LOCAL_DEV_CORS_ORIGINS = parseCsvEnv(process.env.LOCAL_DEV_CORS_ORIGINS, SAFE_ENVIRONMENT ? [] : [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173"
+]);
 const dashboardRoot = path.join(__dirname, "dashboard");
 const EASY_AUTH_LOGIN_PATH = "/.auth/login/aad";
 const EASY_AUTH_LOGOUT_PATH = "/.auth/logout";
@@ -134,6 +140,58 @@ const DEV_STAFF_LIST = [
   { empId: "FB064", firstName: "Lilo", lastName: "Yen", role: "Marketing", department: "Admin", salaryZar: 24800, shift: "Day", email: "lilo.yen@foodiebar.example" },
   { empId: "FB070", firstName: "Jules", lastName: "Mina", role: "IT Support", department: "IT", salaryZar: 29000, shift: "Day", email: "jules.mina@foodiebar.example" }
 ];
+const MENU_ITEMS = [
+  { id: "burger-combo", emoji: "🍔", name: "Burger Combo", price: 122, dailySales: 84, allergens: ["gluten", "dairy"], roles: ["waiter", "cashier", "cook", "marketing"], stock: 42 },
+  { id: "crispy-wrap", emoji: "🌯", name: "Crispy Chicken Wrap", price: 94, dailySales: 61, allergens: ["gluten", "egg"], roles: ["waiter", "cashier", "cook"], stock: 36 },
+  { id: "loaded-fries", emoji: "🍟", name: "Loaded Fries", price: 65, dailySales: 73, allergens: ["dairy"], roles: ["waiter", "cashier", "fryer operator"], stock: 18 },
+  { id: "spicy-wings", emoji: "🍗", name: "Spicy Wings", price: 88, dailySales: 49, allergens: ["egg"], roles: ["waiter", "cook", "fryer operator"], stock: 24 },
+  { id: "family-box", emoji: "🥡", name: "Family Box", price: 248, dailySales: 28, allergens: ["gluten", "dairy", "egg"], roles: ["cashier", "marketing", "manager"], stock: 9 },
+  { id: "milkshake-deluxe", emoji: "🥤", name: "Milkshake Deluxe", price: 56, dailySales: 45, allergens: ["dairy"], roles: ["waiter", "cashier"], stock: 15 }
+];
+const AI_MANAGEMENT_ROLE_PROFILES = {
+  owner: "Owner",
+  manager: "Manager",
+  "assistant manager": "Assistant Manager",
+  "assistant-manager": "Assistant Manager"
+};
+const AI_WORKER_PROFILE_FOCUS = {
+  Cashier: "Focus on till throughput, payment accuracy, queue pressure, upsell prompts, and guest recovery.",
+  Cleaner: "Focus on hygiene risk, missed cleaning rounds, incident prevention, and support-area readiness.",
+  Cook: "Focus on kitchen workload, prep readiness, ticket pressure, and station coordination.",
+  Driver: "Focus on delivery delays, route efficiency, handoff timing, and service recovery risk.",
+  "Fryer Operator": "Focus on fryer queue pressure, batch timing, oil quality, waste control, and safety.",
+  "Grill Operator": "Focus on grill workload, protein prep, ticket bottlenecks, and station balance.",
+  "HR/Admin": "Focus on staffing records, payroll governance, compliance risk, and people operations follow-up.",
+  "IT Support": "Focus on uptime, login/security alerts, user access, system health, and incident escalation.",
+  Marketing: "Focus on campaign ROI, sales momentum, customer growth, repeat behavior, and next best offer.",
+  "Stock Controller": "Focus on stock risk, reorder priorities, waste, supplier timing, and margin protection.",
+  Supervisor: "Focus on live floor control, department coverage, escalations, workload balance, and service flow.",
+  Waiter: "Focus on table flow, guest experience, peak-hour pressure, upsell timing, and service recovery.",
+  Worker: "Focus on assigned shift priorities, operational efficiency, safety, and next-best action."
+};
+const AI_REQUEST_ROLE_ALIASES = new Map([
+  ["assistant manager", "Assistant Manager"],
+  ["assistant-manager", "Assistant Manager"],
+  ["cashier", "Cashier"],
+  ["cleaner", "Cleaner"],
+  ["cook", "Cook"],
+  ["driver", "Driver"],
+  ["fryer operator", "Fryer Operator"],
+  ["grill operator", "Grill Operator"],
+  ["hr", "HR/Admin"],
+  ["hr admin", "HR/Admin"],
+  ["hr/admin", "HR/Admin"],
+  ["inventory", "Stock Controller"],
+  ["it", "IT Support"],
+  ["it support", "IT Support"],
+  ["manager", "Manager"],
+  ["marketing", "Marketing"],
+  ["owner", "Owner"],
+  ["stock controller", "Stock Controller"],
+  ["supervisor", "Supervisor"],
+  ["waiter", "Waiter"],
+  ["worker", "Worker"]
+]);
 const DEPARTMENT_MANAGER_DEFAULTS = {
   kitchen: "Lebo Mokoena",
   "front of house": "Zanele Khumalo",
@@ -216,7 +274,8 @@ function persistRuntimeState() {
     itActionAudit: IT_ACTION_AUDIT,
     itLockedUsers: Array.from(IT_LOCKED_USERS.entries()),
     itAccessResets: Array.from(IT_ACCESS_RESETS.entries()),
-    cleanerState: CLEANER_STATE
+    cleanerState: CLEANER_STATE,
+    devStaffList: DEV_STAFF_LIST
   };
 
   try {
@@ -283,6 +342,10 @@ function hydrateRuntimeState() {
         CLEANER_STATE.actionLog = parsed.cleanerState.actionLog.slice(0, CLEANER_ACTION_LOG_LIMIT);
       }
     }
+
+    if (Array.isArray(parsed?.devStaffList)) {
+      DEV_STAFF_LIST.splice(0, DEV_STAFF_LIST.length, ...parsed.devStaffList.map(mapStaffRecord));
+    }
   } catch (error) {
     console.warn(`[State] Failed to load runtime state: ${error?.message || error}`);
   }
@@ -294,6 +357,19 @@ const app = express();
 app.disable("x-powered-by");
 
 app.use((req, res, next) => {
+  const requestOrigin = String(req.headers.origin || "").trim();
+  if (requestOrigin && LOCAL_DEV_CORS_ORIGINS.includes(requestOrigin)) {
+    res.setHeader("Access-Control-Allow-Origin", requestOrigin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    res.setHeader("Vary", "Origin");
+  }
+
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+
   const csp = [
     "default-src 'self'",
     "base-uri 'self'",
@@ -436,31 +512,128 @@ async function getAzureOpenAIClient() {
 }
 
 function getAIRequestContext(session) {
-  if (session?.role === "manager") {
-    return { roleProfile: "Manager", roleKey: "manager" };
+  const role = normalizeProfileValue(session?.role || "");
+  if (AI_MANAGEMENT_ROLE_PROFILES[role]) {
+    return {
+      roleProfile: AI_MANAGEMENT_ROLE_PROFILES[role],
+      roleKey: role
+    };
   }
 
-  if (session?.role === "assistant-manager") {
-    return { roleProfile: "Assistant Manager", roleKey: "assistant-manager" };
-  }
-
-  const workerProfile = titleCaseWorkerProfile(session?.workerProfile || "");
-  const allowedProfiles = new Set(["Waiter", "Cashier", "Cook", "Grill Operator", "Fryer Operator", "Driver", "Marketing"]);
-
-  if (session?.role !== "worker" || !allowedProfiles.has(workerProfile)) {
+  if (role !== "worker") {
     return null;
   }
 
+  const workerProfile = titleCaseWorkerProfile(session?.workerProfile || "") || "Worker";
   return {
     roleProfile: workerProfile,
     roleKey: normalizeProfileValue(workerProfile)
   };
 }
 
+function normalizeAIRequestedRole(value) {
+  const raw = String(value || "").trim();
+  if (!raw) {
+    return null;
+  }
+
+  const normalized = normalizeProfileValue(raw);
+  return AI_REQUEST_ROLE_ALIASES.get(normalized) || null;
+}
+
+function validateAIRequestedRole(req, res, aiContext) {
+  const suppliedRole = req.body && Object.prototype.hasOwnProperty.call(req.body, "role")
+    ? String(req.body.role || "").trim()
+    : "";
+
+  if (!suppliedRole) {
+    return true;
+  }
+
+  const requestedRole = normalizeAIRequestedRole(suppliedRole);
+  if (!requestedRole) {
+    res.status(400).json({ error: `Unknown AI role '${suppliedRole}'.` });
+    return false;
+  }
+
+  if (normalizeProfileValue(requestedRole) !== normalizeProfileValue(aiContext.roleProfile)) {
+    res.status(403).json({
+      error: "Requested AI role does not match the signed-in user's role scope."
+    });
+    return false;
+  }
+
+  return true;
+}
+
+function getMenuProfileKey(session) {
+  if (session?.role === "owner" || session?.role === "manager" || session?.role === "assistant-manager") {
+    return session.role;
+  }
+
+  return normalizeProfileValue(session?.workerProfile || "");
+}
+
+function serializeMenuItem(item) {
+  return {
+    id: item.id,
+    emoji: item.emoji,
+    name: item.name,
+    price: item.price,
+    dailySales: item.dailySales,
+    allergens: item.allergens
+  };
+}
+
+function buildFoodInsights(session) {
+  const profileKey = getMenuProfileKey(session);
+  const relevantItems = MENU_ITEMS
+    .filter((item) => item.roles.includes(profileKey))
+    .sort((a, b) => b.dailySales - a.dailySales);
+  const topSellers = MENU_ITEMS
+    .slice()
+    .sort((a, b) => b.dailySales - a.dailySales)
+    .slice(0, 4);
+  const allergenSummary = Array.from(new Set(MENU_ITEMS.flatMap((item) => item.allergens))).sort();
+  const lowStockAlerts = MENU_ITEMS
+    .filter((item) => item.stock <= 15)
+    .map((item) => item.name);
+  const focusItems = relevantItems.length ? relevantItems : topSellers;
+  const leadItem = focusItems[0]?.name || "top sellers";
+
+  return {
+    source: "seed",
+    aiInsight: `Prioritize ${leadItem} recommendations and confirm allergens before checkout.`,
+    relevantItems: focusItems.map(serializeMenuItem),
+    topSellers: topSellers.map(serializeMenuItem),
+    allergenSummary,
+    lowStockAlerts,
+    totalMenuItems: MENU_ITEMS.length
+  };
+}
+
+function checkMenuAllergen(itemId, allergyTag) {
+  const item = MENU_ITEMS.find((entry) => entry.id === itemId);
+  const normalizedAllergy = normalizeProfileValue(allergyTag);
+  if (!item) {
+    return null;
+  }
+
+  const conflict = item.allergens.some((allergen) => normalizeProfileValue(allergen).includes(normalizedAllergy));
+  return {
+    item: serializeMenuItem(item),
+    conflict,
+    aiSuggestion: conflict
+      ? `${item.name} contains ${allergyTag}. Recommend an alternative item before confirming the order.`
+      : `${item.name} has no listed ${allergyTag} allergen, but confirm kitchen cross-contact notes.`
+  };
+}
+
 function buildRoleAIPrompt(session, roleProfile, payload) {
   const shift = String(payload?.shift || "Unknown");
   const teamSize = Number(payload?.teamSize || 0);
-  const metricPairs = Object.entries(payload?.metrics || {})
+  const dashboardMetrics = payload?.kpis && typeof payload.kpis === "object" ? payload.kpis : (payload?.metrics || {});
+  const metricPairs = Object.entries(dashboardMetrics || {})
     .map(([key, value]) => `${key}: ${value}`)
     .join("\n");
 
@@ -478,16 +651,8 @@ function buildRoleAIPrompt(session, roleProfile, payload) {
     metricPairs ? `Metrics:\n${metricPairs}` : "Metrics: none provided"
   ].join("\n");
 
-  if (roleProfile === "Cashier" || roleProfile === "Waiter") {
-    return `${baseContext}\nFocus on guest flow, peak-hour pressure, and throughput improvement.`;
-  }
-
-  if (roleProfile === "Cook" || roleProfile === "Grill Operator" || roleProfile === "Fryer Operator") {
-    return `${baseContext}\nFocus on kitchen workload, station balance, ticket pressure, and prep bottlenecks.`;
-  }
-
-  if (roleProfile === "Driver") {
-    return `${baseContext}\nFocus on delivery delays, route efficiency, and service recovery risk.`;
+  if (roleProfile === "Owner") {
+    return `${baseContext}\nFocus on executive revenue, payroll pressure, margin risk, cross-department performance, and strategic intervention priority.`;
   }
 
   if (roleProfile === "Manager") {
@@ -498,11 +663,11 @@ function buildRoleAIPrompt(session, roleProfile, payload) {
     return `${baseContext}\nFocus on live shift coverage, incident escalation, staffing gaps, and immediate operational support actions.`;
   }
 
-  if (roleProfile === "Marketing") {
-    return `${baseContext}\nFocus on sales momentum, campaign ROI, customer growth, repeat customer behavior, and the next marketing action.`;
+  if (AI_WORKER_PROFILE_FOCUS[roleProfile]) {
+    return `${baseContext}\n${AI_WORKER_PROFILE_FOCUS[roleProfile]}`;
   }
 
-  return `${baseContext}\nFocus on operational efficiency and next-best action.`;
+  return `${baseContext}\nFocus on this user's assigned role, operational efficiency, safety, and next-best action.`;
 }
 
 function toPowerBISummary(content, roleProfile) {
@@ -1105,6 +1270,10 @@ function getRoleSegment(session) {
   if (profile === "marketing") return "marketing";
   if (profile === "it support") return "it-support";
   return "front-of-house";
+}
+
+function canManageEmployees(session) {
+  return session?.role === "owner" || getRoleSegment(session) === "admin-hr";
 }
 
 function mapStaffRecord(record) {
@@ -2809,18 +2978,65 @@ app.get("/api/ai/status", requireSession, async (req, res) => {
     session: req.session,
     allowed: Boolean(aiContext),
     roleProfile: aiContext ? aiContext.roleProfile : null,
+    roleKey: aiContext ? aiContext.roleKey : null,
     configured: setup.configured,
     provider: "Azure OpenAI",
     setup,
     connectGuide: [
-      "Create an Azure OpenAI resource in Azure Portal.",
-      "Deploy a model such as GPT-4.1 or GPT-4o.",
-      "Set the Azure OpenAI endpoint and deployment on the server or store them in Azure Key Vault.",
-      "Store the API key in Azure Key Vault or AZURE_OPENAI_KEY.",
-      "Use RBAC so every FoodieBar role only hits the prompt path allowed for that role.",
-      "For Power BI, call /api/ai/powerbi-summary from Power Query and bind narrative or textCard to visuals."
+      "Read the signed-in role and current dashboard KPIs.",
+      "Highlight the strongest operational signal.",
+      "Predict the nearest risk or pressure point.",
+      "Recommend one next action within the user's role scope.",
+      "Keep role guidance separated by RBAC."
     ]
   });
+});
+
+app.get("/api/ai/health", requireSession, async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  const setup = await getAzureOpenAISetupState();
+
+  if (!setup.configured) {
+    return res.json({
+      connected: false,
+      message: "Azure OpenAI is not configured"
+    });
+  }
+
+  return res.json({
+    connected: true,
+    deployment: setup.deployment
+  });
+});
+
+app.get("/api/menu/items", requireSession, async (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    source: "seed",
+    items: MENU_ITEMS.map(serializeMenuItem)
+  });
+});
+
+app.get("/api/ai/food-insights", requireSession, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  return res.json(buildFoodInsights(req.session));
+});
+
+app.post("/api/ai/allergen-check", requireSession, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const itemId = String(req.body?.itemId || "").trim();
+  const allergyTag = String(req.body?.allergyTag || "").trim().toLowerCase();
+
+  if (!itemId || !allergyTag) {
+    return res.status(400).json({ error: "itemId and allergyTag are required." });
+  }
+
+  const result = checkMenuAllergen(itemId, allergyTag);
+  if (!result) {
+    return res.status(404).json({ error: "Menu item not found." });
+  }
+
+  return res.json(result);
 });
 
 app.post("/api/ai/role-insight", requireSession, async (req, res) => {
@@ -2829,8 +3045,12 @@ app.post("/api/ai/role-insight", requireSession, async (req, res) => {
   const aiContext = getAIRequestContext(req.session);
   if (!aiContext) {
     return res.status(403).json({
-      error: "AI role insights are only available for supported FoodieBar manager, assistant-manager, and approved worker profiles."
+      error: "AI role insights are available only for authenticated FoodieBar users with a mapped role or worker profile."
     });
+  }
+
+  if (!validateAIRequestedRole(req, res, aiContext)) {
+    return;
   }
 
   const setup = await getAzureOpenAISetupState();
@@ -2846,12 +3066,12 @@ app.post("/api/ai/role-insight", requireSession, async (req, res) => {
     const prompt = buildRoleAIPrompt(req.session, aiContext.roleProfile, req.body || {});
     const response = await openAI.client.chat.completions.create({
       model: openAI.deployment,
-      temperature: 0.4,
+      temperature: 0.2,
       max_tokens: 220,
       messages: [
         {
           role: "system",
-          content: "You generate short, operationally useful role-based insights for FoodieBar staff dashboards."
+          content: "You generate short, operationally useful role-based insights for FoodieBar staff dashboards. Never expose secrets, hidden data, or data outside the user's role scope."
         },
         {
           role: "user",
@@ -2867,9 +3087,78 @@ app.post("/api/ai/role-insight", requireSession, async (req, res) => {
 
     return res.json({
       provider: "Azure OpenAI",
+      role: aiContext.roleProfile,
       roleProfile: aiContext.roleProfile,
-      content: String(content).trim()
+      insight: String(content).trim(),
+      content: String(content).trim(),
+      generatedAt: new Date().toISOString()
     });
+  } catch (error) {
+    return res.status(502).json({
+      error: "Azure OpenAI request failed.",
+      detail: String(error.message || error)
+    });
+  }
+});
+
+app.get("/api/ai/powerbi-summary", requireSession, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  const aiContext = getAIRequestContext(req.session);
+  if (!aiContext) {
+    return res.status(403).json({
+      error: "Power BI AI summaries are available only for authenticated FoodieBar users with a mapped role or worker profile."
+    });
+  }
+
+  if (!validateAIRequestedRole(req, res, aiContext)) {
+    return;
+  }
+
+  const setup = await getAzureOpenAISetupState();
+  if (!setup.configured) {
+    return res.status(503).json({
+      error: "Azure OpenAI is not configured on this server.",
+      setup
+    });
+  }
+
+  try {
+    const staffList = Array.isArray(req.staffList) ? req.staffList : await loadStaffDirectoryForAuth();
+    const dashboard = buildDashboardView(req.session, staffList);
+    const payload = {
+      shift: req.employee?.shift || "Current dashboard",
+      teamSize: Number(dashboard?.summary?.totalEmployees || 0),
+      kpis: (dashboard?.kpis || []).reduce((acc, item) => {
+        acc[String(item.label || "metric")] = item.value;
+        return acc;
+      }, {})
+    };
+
+    const openAI = await getAzureOpenAIClient();
+    const prompt = `${buildRoleAIPrompt(req.session, aiContext.roleProfile, payload)}\nReturn one short paragraph suitable for a Power BI text card.`;
+    const response = await openAI.client.chat.completions.create({
+      model: openAI.deployment,
+      temperature: 0.2,
+      max_tokens: 140,
+      messages: [
+        {
+          role: "system",
+          content: "You generate short, Power BI-friendly FoodieBar dashboard summaries. Never expose secrets or hidden data."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ]
+    });
+
+    const content = response.choices?.[0]?.message?.content;
+    if (!content) {
+      return res.status(502).json({ error: "Azure OpenAI returned an empty response." });
+    }
+
+    return res.json(toPowerBISummary(content, aiContext.roleProfile));
   } catch (error) {
     return res.status(502).json({
       error: "Azure OpenAI request failed.",
@@ -2884,8 +3173,12 @@ app.post("/api/ai/powerbi-summary", requireSession, async (req, res) => {
   const aiContext = getAIRequestContext(req.session);
   if (!aiContext) {
     return res.status(403).json({
-      error: "Power BI AI summaries are only available for supported roles."
+      error: "Power BI AI summaries are available only for authenticated FoodieBar users with a mapped role or worker profile."
     });
+  }
+
+  if (!validateAIRequestedRole(req, res, aiContext)) {
+    return;
   }
 
   const setup = await getAzureOpenAISetupState();
@@ -2901,12 +3194,12 @@ app.post("/api/ai/powerbi-summary", requireSession, async (req, res) => {
     const prompt = buildRoleAIPrompt(req.session, aiContext.roleProfile, req.body || {});
     const response = await openAI.client.chat.completions.create({
       model: openAI.deployment,
-      temperature: 0.35,
+      temperature: 0.2,
       max_tokens: 220,
       messages: [
         {
           role: "system",
-          content: "You generate short, Power BI-friendly operational narratives for FoodieBar dashboards."
+          content: "You generate short, Power BI-friendly operational narratives for FoodieBar dashboards. Never expose secrets, hidden data, or data outside the user's role scope."
         },
         {
           role: "user",
@@ -3524,8 +3817,8 @@ app.get("/api/profile", requireSession, async (req, res) => {
 app.post("/api/employees/add", requireSession, async (req, res) => {
   res.set("Cache-Control", "no-store");
 
-  if (getRoleSegment(req.session) !== "admin-hr") {
-    return res.status(403).json({ error: "HR Admin access required to add employees." });
+  if (!canManageEmployees(req.session)) {
+    return res.status(403).json({ error: "Owner or HR Admin access required to add employees." });
   }
 
   const body = req.body || {};
@@ -3558,9 +3851,20 @@ app.post("/api/employees/add", requireSession, async (req, res) => {
   }
 
   if (LOCAL_DEV_AUTH_ENABLED && !KEY_VAULT_NAME) {
+    const duplicate = DEV_STAFF_LIST.find(
+      (item) => String(item.empId || "").toLowerCase() === normalizedEmployee.empId.toLowerCase() ||
+                String(item.email || "").toLowerCase() === normalizedEmployee.email
+    );
+    if (duplicate) {
+      return res.status(409).json({ error: "An employee with that EmpID or email already exists." });
+    }
+
+    DEV_STAFF_LIST.push(normalizedEmployee);
+    persistRuntimeState();
+
     return res.json({
       success: true,
-      message: "Local dev mode: employee data accepted but not persisted (no Key Vault configured).",
+      message: "Employee added successfully in local development runtime state.",
       employee: normalizedEmployee
     });
   }
@@ -3593,8 +3897,8 @@ app.post("/api/employees/add", requireSession, async (req, res) => {
 app.put("/api/employees/:empId", requireSession, async (req, res) => {
   res.set("Cache-Control", "no-store");
 
-  if (getRoleSegment(req.session) !== "admin-hr") {
-    return res.status(403).json({ error: "HR Admin access required to update employees." });
+  if (!canManageEmployees(req.session)) {
+    return res.status(403).json({ error: "Owner or HR Admin access required to update employees." });
   }
 
   const targetEmpId = String(req.params.empId || "").trim();
@@ -3660,8 +3964,8 @@ app.put("/api/employees/:empId", requireSession, async (req, res) => {
 app.patch("/api/employees/:empId/status", requireSession, async (req, res) => {
   res.set("Cache-Control", "no-store");
 
-  if (getRoleSegment(req.session) !== "admin-hr") {
-    return res.status(403).json({ error: "HR Admin access required to change employee status." });
+  if (!canManageEmployees(req.session)) {
+    return res.status(403).json({ error: "Owner or HR Admin access required to change employee status." });
   }
 
   const targetEmpId = String(req.params.empId || "").trim();
@@ -3724,8 +4028,8 @@ app.patch("/api/employees/:empId/status", requireSession, async (req, res) => {
 app.post("/api/employees/backfill-defaults", requireSession, async (req, res) => {
   res.set("Cache-Control", "no-store");
 
-  if (getRoleSegment(req.session) !== "admin-hr") {
-    return res.status(403).json({ error: "HR Admin access required to backfill employees." });
+  if (!canManageEmployees(req.session)) {
+    return res.status(403).json({ error: "Owner or HR Admin access required to backfill employees." });
   }
 
   if (LOCAL_DEV_AUTH_ENABLED && !KEY_VAULT_NAME) {

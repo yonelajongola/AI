@@ -235,6 +235,67 @@
     }, {});
   }
 
+  function getRoleAIGuide(profile) {
+    var common = [
+      "Summarize the strongest performance signal on this dashboard.",
+      "Flag the next risk before it affects service.",
+      "Recommend one action that fits this role's authority.",
+      "Keep guidance limited to the signed-in user's role scope."
+    ];
+    var roleSpecific = {
+      Cashier: [
+        "Watch queue pressure, payment accuracy, and handoff delays.",
+        "Suggest checkout recovery actions when volume rises."
+      ],
+      Cleaner: [
+        "Watch missed rounds, hygiene risk, and incident follow-up.",
+        "Prioritize the next area that protects guest safety."
+      ],
+      Cook: [
+        "Watch prep readiness, ticket pressure, and station balance.",
+        "Suggest the next kitchen action to reduce delays."
+      ],
+      Driver: [
+        "Watch delivery timing, route pressure, and handoff risk.",
+        "Suggest the next recovery action for delayed orders."
+      ],
+      "Fryer Operator": [
+        "Watch fryer queue pressure, batch timing, and waste risk.",
+        "Suggest the next station action to protect speed and quality."
+      ],
+      "Grill Operator": [
+        "Watch grill workload, protein prep, and bottlenecks.",
+        "Suggest the next station action before tickets stack up."
+      ],
+      "HR/Admin": [
+        "Watch staffing records, payroll governance, and compliance risk.",
+        "Suggest the next people-ops action for follow-up."
+      ],
+      "IT Support": [
+        "Watch uptime, login alerts, access issues, and incidents.",
+        "Suggest the next support action to protect operations."
+      ],
+      Marketing: [
+        "Watch campaign momentum, sales lift, and customer response.",
+        "Suggest the next offer or channel action."
+      ],
+      "Stock Controller": [
+        "Watch stock risk, reorder timing, waste, and margin pressure.",
+        "Suggest the next inventory action to prevent disruption."
+      ],
+      Supervisor: [
+        "Watch coverage gaps, workload pressure, and escalations.",
+        "Suggest the next shift-control action."
+      ],
+      Waiter: [
+        "Watch table flow, guest experience, and service recovery moments.",
+        "Suggest the next action to protect the guest experience."
+      ]
+    };
+
+    return (roleSpecific[profile] || []).concat(common).slice(0, 5);
+  }
+
   async function hydrateRoleAI(sessionProfile, employee, kpis, addLog) {
     var button = byId("roleAiGenerateBtn");
     var guide = byId("roleAiGuide");
@@ -242,39 +303,43 @@
     if (!button || !guide) return;
 
     try {
-      var statusRes = await fetch("/api/ai/status", { cache: "no-store", credentials: "same-origin" });
-      var statusPayload = await statusRes.json();
+      var responses = await Promise.all([
+        fetch("/api/ai/status", { cache: "no-store", credentials: "same-origin" }),
+        fetch("/api/ai/health", { cache: "no-store", credentials: "same-origin" })
+      ]);
+      var statusPayload = await responses[0].json();
+      var healthPayload = await responses[1].json();
       var allowed = Boolean(statusPayload.allowed);
-      var configured = Boolean(statusPayload.configured);
-      var guideItems = statusPayload.connectGuide || [];
+      var connected = Boolean(healthPayload.connected);
+      var guideItems = getRoleAIGuide(statusPayload.roleProfile || sessionProfile);
 
       guide.innerHTML = guideItems.map(function (item) { return "<li>" + esc(item) + "</li>"; }).join("");
 
       if (!allowed) {
         setRoleAIStatus("Restricted", "off");
-        setRoleAIResponse("This AI workspace is only enabled for supported FoodieBar role profiles.", "error");
-        if (caption) caption.textContent = "Role-based AI is locked to approved worker profiles via backend RBAC.";
+        setRoleAIResponse("This AI workspace is not enabled for the signed-in role.", "error");
+        if (caption) caption.textContent = "Role-based AI is controlled by backend RBAC.";
         button.disabled = true;
         return;
       }
 
-      if (!configured) {
-        setRoleAIStatus("Setup Required", "warn");
-        setRoleAIResponse("Azure OpenAI is not configured yet. Add the endpoint, deployment, and API key or Key Vault secret on the server, then reload this dashboard.", "pending");
-        if (caption) caption.textContent = "FoodieBar dashboards can call Azure OpenAI once the backend environment is configured.";
+      if (!connected) {
+        setRoleAIStatus("Not Configured", "warn");
+        setRoleAIResponse("AI assistant is not configured on the server. Contact an administrator to enable role insights.", "pending");
+        if (caption) caption.textContent = "AI assistant setup is required before role insights can be generated.";
         button.disabled = true;
         return;
       }
 
-      setRoleAIStatus("Live", "live");
-      setRoleAIResponse("Azure OpenAI is connected. Generate a live role insight from your current dashboard metrics.", "");
+      setRoleAIStatus("Connected", "live");
+      setRoleAIResponse("AI assistant is connected. Generate a role insight from your current dashboard metrics.", "");
       if (caption) caption.textContent = "Your role prompt is built from current shift, team size, and dashboard KPIs.";
       button.disabled = false;
 
       button.onclick = async function () {
         button.disabled = true;
         button.textContent = "Generating...";
-        setRoleAIResponse("Generating live Azure OpenAI response for the " + sessionProfile + " role...", "pending");
+        setRoleAIResponse("Generating role-aware AI insight...", "pending");
 
         try {
           var response = await fetch("/api/ai/role-insight", {
@@ -282,27 +347,28 @@
             credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              role: sessionProfile,
               shift: employee && employee.shift ? employee.shift : "Unknown",
               teamSize: getRoleAITeamSize(sessionProfile),
-              metrics: buildRoleAIMetrics(kpis)
+              kpis: buildRoleAIMetrics(kpis)
             })
           });
           var payload = await response.json().catch(function () { return {}; });
           if (!response.ok) throw new Error(payload.error || payload.detail || "AI request failed.");
 
-          setRoleAIResponse(String(payload.content || "No AI response returned."), "");
-          addLog("Generated live Azure OpenAI insight for " + sessionProfile + ".");
+          setRoleAIResponse(String(payload.insight || payload.content || "No AI response returned."), "");
+          addLog("Generated AI insight for " + sessionProfile + ".");
         } catch (error) {
-          setRoleAIResponse("Azure OpenAI request failed: " + String(error.message || error), "error");
+          setRoleAIResponse(String(error.message || error), "error");
         } finally {
           button.disabled = false;
-          button.textContent = "Generate Live AI Response";
+          button.textContent = "Generate AI Response";
         }
       };
     } catch (error) {
       setRoleAIStatus("Unavailable", "off");
       setRoleAIResponse("AI status could not be loaded: " + String(error.message || error), "error");
-      guide.innerHTML = "<li>Backend AI status is unavailable. Check server connectivity and Azure OpenAI configuration.</li>";
+      guide.innerHTML = "<li>AI status is unavailable. Check server connectivity or contact an administrator.</li>";
       button.disabled = true;
     }
   }
@@ -455,14 +521,7 @@
           data: { labels: keys, datasets: [{ label: "Staff", data: keys.map(function (k) { return raw[k]; }), backgroundColor: ["#C9A96Edd", "#3DBF82dd", "#D4913Add"], borderRadius: 4, borderWidth: 0 }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { mode: "index", intersect: false } }, scales: axisDefaults() }
         });
-      },
-
-      access: [
-        "Personal shift schedule and transaction performance only.",
-        "Team size shows Front of House distribution — no salary data.",
-        "Your personal payslip is available. No other employees\u2019 salary data is visible.",
-        "No management controls or HR data are accessible."
-      ]
+      }
     },
 
     // ── COOK ─────────────────────────────────────────────────────────────────
@@ -526,14 +585,7 @@
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "rgba(201,169,110,0.9)", font: { size: 11 } } } } }
           });
         }
-      },
-
-      access: [
-        "Kitchen production data only — no financial or HR data.",
-        "Workload distribution shows role breakdown within kitchen.",
-        "Your personal payslip is accessible from the section below.",
-        "No management controls or access to other departments."
-      ]
+      }
     },
 
     // ── GRILL OPERATOR ────────────────────────────────────────────────────────
@@ -590,14 +642,7 @@
       renderCharts: function (seed) {
         var ctx = byId("chart1"); if (!ctx) return;
         new Chart(ctx, { type: "line", data: hourlyDemandData(seed, "Grill Items"), options: lineChartOpts() });
-      },
-
-      access: [
-        "Grill station workload and kitchen team data only.",
-        "Peak hour indicators are based on current server time.",
-        "Your personal payslip is accessible below.",
-        "No access to financial data, HR information, or cross-department records."
-      ]
+      }
     },
 
     // ── FRYER OPERATOR ────────────────────────────────────────────────────────
@@ -661,14 +706,7 @@
       renderCharts: function (seed) {
         var ctx = byId("chart1"); if (!ctx) return;
         new Chart(ctx, { type: "line", data: hourlyDemandData(seed, "Fryer Orders"), options: lineChartOpts() });
-      },
-
-      access: [
-        "Fryer station workload and kitchen team shift data only.",
-        "Demand levels are seeded indicators for planning purposes.",
-        "Your personal payslip is accessible below.",
-        "No financial, HR, or cross-department data is visible."
-      ]
+      }
     },
 
     // ── DRIVER ───────────────────────────────────────────────────────────────
@@ -733,14 +771,7 @@
           borderRadius: 6,
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "rgba(201,169,110,0.9)", font: { size: 11 } } } } }
         });
-      },
-
-      access: [
-        "Logistics and delivery data only.",
-        "Delivery manifest is seeded based on your session for demonstration.",
-        "No HR, salary, or payslip data is accessible in this view.",
-        "No access to other departments or management controls."
-      ]
+      }
     }
 
   }; // end PROFS
@@ -773,12 +804,6 @@
     if (byId("viewSubtitle")) byId("viewSubtitle").textContent = conf.subtitle;
     if (byId("mainEmailText")) byId("mainEmailText").textContent = "Session: " + email;
     if (byId("roleBadge"))   byId("roleBadge").textContent   = conf.badge;
-
-    // Access notice
-    var accessEl = byId("accessNoticeList");
-    if (accessEl) {
-      accessEl.innerHTML = conf.access.map(function (a) { return "<li>" + a + "</li>"; }).join("");
-    }
 
     var employee = null;
     var seed = seedFrom(email);

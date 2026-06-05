@@ -1,29 +1,11 @@
 // Entry point for new modular backend
-const express = require('express');
-const session = require('express-session');
-
 const { ENV, TENANT } = require('./config');
-const apiRouter = require('./api');
+const { createApp } = require('./app');
 const logger = require('./logger');
 const { HealthMonitor } = require('./services/healthMonitor');
 const { scheduleSecretRotation } = require('./security/autoSecretRotation');
 
-const app = express();
-
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'dev_secret',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { secure: false }
-}));
-
-app.use('/api', apiRouter);
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  logger.info({ message: 'Health check', status: 'ok', tenant: TENANT });
-  res.json({ status: 'ok', env: ENV, tenant: TENANT });
-});
+const app = createApp();
 
 // Initialize health monitor
 const monitor = new HealthMonitor(60000); // Check every 60 seconds
@@ -37,7 +19,7 @@ if (process.env.AZURE_KEY_VAULT_URL) {
 }
 
 const PORT = process.env.PORT || 8001;
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   logger.info(`Modular backend running on port ${PORT} [env=${ENV}, tenant=${TENANT}]`);
 });
 
@@ -45,5 +27,5 @@ app.listen(PORT, () => {
 process.on('SIGTERM', () => {
   logger.info({ message: 'SIGTERM received, shutting down gracefully' });
   monitor.stop();
-  process.exit(0);
+  server.close(() => process.exit(0));
 });

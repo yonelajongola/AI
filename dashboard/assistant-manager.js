@@ -30,16 +30,16 @@
   async function loadApprovals() {
     var tbody = byId('approvalsBody');
     try {
-      var r = await fetch('/api/secure/staff',{cache:'no-store',credentials:'same-origin'});
+      var r = await fetch('/api/dashboard/view',{cache:'no-store',credentials:'same-origin'});
       if (!r.ok) throw new Error(r.status);
       var d = await r.json();
-      var list = Array.isArray(d.staffList) ? d.staffList : [];
+      var list = d && d.dashboard && Array.isArray(d.dashboard.employeeRows) ? d.dashboard.employeeRows : [];
       var reqs   = ['Leave request','Shift swap','Early finish','Overtime','Leave request'];
       var shifts  = ['Day','Evening','Night','Day','Evening'];
       if (!tbody) return;
       if (!list.length) { tbody.innerHTML='<tr><td colspan="4" style="color:var(--muted);text-align:center;">No data.</td></tr>'; return; }
       tbody.innerHTML = list.slice(0,5).map(function(s,i){
-        return '<tr><td>'+esc(s.name||'—')+'</td><td style="color:var(--muted);">'+esc(reqs[i%reqs.length])+'</td><td style="color:var(--muted);">'+shifts[i%shifts.length]+'</td><td><button class="btn btn-green" style="padding:4px 10px;font-size:0.7rem;" onclick="this.textContent=\'Approved\';this.disabled=true;">Approve</button></td></tr>';
+        return '<tr><td>'+esc(s.Name||'—')+'</td><td style="color:var(--muted);">'+esc(reqs[i%reqs.length])+'</td><td style="color:var(--muted);">'+esc(s.Shift||shifts[i%shifts.length])+'</td><td><button class="btn btn-green" style="padding:4px 10px;font-size:0.7rem;" onclick="this.textContent=\'Approved\';this.disabled=true;">Approve</button></td></tr>';
       }).join('');
     } catch(_) {
       if (tbody) tbody.innerHTML='<tr><td colspan="4" style="color:var(--muted);text-align:center;">Unavailable.</td></tr>';
@@ -58,7 +58,7 @@
       var s  = await sr.json();
       if (!s.allowed)    { setAiStatus('Restricted','off'); setAiResponse('AI not enabled for this role.'); if (btn) btn.disabled=true; return; }
       if (!s.configured) { setAiStatus('Setup Needed','warn'); setAiResponse('Azure OpenAI not configured.'); if (btn) btn.disabled=true; return; }
-      setAiStatus('Live','live');
+      setAiStatus('Connected','live');
       if (btn) {
         btn.onclick = function () {
           btn.disabled = true;
