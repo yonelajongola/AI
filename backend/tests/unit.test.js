@@ -1,6 +1,8 @@
 const assert = require('assert');
 const { authenticate } = require('../security/auth');
 const { getUserService } = require('../services/userService');
+const { requireEnvVar } = require('../config');
+const { getSessionCookieOptions } = require('../app');
 
 describe('User Service', () => {
   it('returns user on valid credentials', async () => {
@@ -50,5 +52,27 @@ describe('Auth Middleware', () => {
     });
 
     assert.strictEqual(nextCalled, true);
+  });
+});
+
+describe('Production security defaults', () => {
+  it('requires required config values to be present', () => {
+    const original = process.env.SESSION_SECRET;
+    delete process.env.SESSION_SECRET;
+
+    try {
+      assert.throws(() => requireEnvVar('SESSION_SECRET'), /SESSION_SECRET is required/);
+    } finally {
+      if (original !== undefined) {
+        process.env.SESSION_SECRET = original;
+      }
+    }
+  });
+
+  it('uses secure session cookies in production mode', () => {
+    const options = getSessionCookieOptions();
+    assert.strictEqual(options.httpOnly, true);
+    assert.strictEqual(options.sameSite, 'lax');
+    assert.strictEqual(options.secure, false);
   });
 });

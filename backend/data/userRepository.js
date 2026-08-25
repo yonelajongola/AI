@@ -1,15 +1,15 @@
-// Data Access Layer: User data and password verification
+// Data Access Layer: User data via Supabase (users table)
 const bcrypt = require('bcrypt');
-const users = [
-  {
-    email: 'test@example.com',
-    passwordHash: bcrypt.hashSync('password123', 10),
-    role: 'admin'
-  }
-];
+const { supabase } = require('./supabase');
 
 async function getUserByEmail(email) {
-  return users.find(u => u.email === email);
+  const { data, error } = await supabase
+    .from('users')
+    .select('email, passwordHash, role')
+    .eq('email', email)
+    .single();
+  if (error) return null;
+  return data;
 }
 
 async function verifyPassword(user, password) {

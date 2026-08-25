@@ -55,11 +55,18 @@
   }
   function initControlBar() {
     var ts = byId('lastRefreshed');
+    var diagnosticsBtn = byId('diagnosticsBtn');
+    var diagnosticsPanel = byId('diagnosticsPanel');
     function stamp() { if (ts) ts.textContent='Last refreshed: '+new Date().toLocaleTimeString(); }
     function doRefresh() { if (ts) ts.textContent='Refreshing\u2026'; setTimeout(stamp,600); }
     ['refreshHdrBtn','refreshBtn','refreshDataBtn'].forEach(function(id){
       var b = byId(id); if (b) b.addEventListener('click', doRefresh);
     });
+    if (diagnosticsBtn && diagnosticsPanel) {
+      diagnosticsBtn.addEventListener('click', function () {
+        diagnosticsPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    }
     stamp();
   }
   async function init() {

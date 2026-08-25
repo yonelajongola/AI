@@ -1,11 +1,14 @@
-// Multi-tenancy: Tenant context and user isolation
-const tenants = [
-  { id: 'default', name: 'FoodieBar HQ' },
-  // Add more tenants here
-];
+// Multi-tenancy: Tenant context and user isolation via Supabase (tenants table)
+const { supabase } = require('./supabase');
 
-function getTenantById(id) {
-  return tenants.find(t => t.id === id);
+async function getTenantById(id) {
+  const { data, error } = await supabase
+    .from('tenants')
+    .select('id, name')
+    .eq('id', id)
+    .single();
+  if (error) return null;
+  return data;
 }
 
 module.exports = { getTenantById };

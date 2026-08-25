@@ -4,8 +4,6 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import ExcelJS from "exceljs";
-import { DefaultAzureCredential } from "@azure/identity";
-import { SecretClient } from "@azure/keyvault-secrets";
 import OpenAI from "openai";
 import { RealtimeDataGenerator } from "./realtime-data.js";
 
@@ -14,46 +12,10 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 8000);
 const NODE_ENV = String(process.env.NODE_ENV || "development").trim().toLowerCase();
-const SAFE_ENVIRONMENT = NODE_ENV === "production" || Boolean(process.env.WEBSITE_SITE_NAME);
-const KEY_VAULT_NAME = process.env.KEY_VAULT_NAME || "";
-const STAFF_SECRET_NAME = process.env.STAFF_SECRET_NAME || "StaffDirectoryJson";
-const LOGIN_PASSWORD_SECRET_NAME = process.env.LOGIN_PASSWORD_SECRET_NAME || "StaffLoginPasswordMapJson";
-const IS_AZURE_APP_SERVICE = Boolean(process.env.WEBSITE_SITE_NAME);
+const SAFE_ENVIRONMENT = NODE_ENV === "production";
+const STAFF_DIRECTORY_JSON = String(process.env.STAFF_DIRECTORY_JSON || "").trim();
+const LOGIN_PASSWORD_MAP_JSON = String(process.env.LOGIN_PASSWORD_MAP_JSON || "").trim();
 
-// ── Key Vault client (lazy singleton) ─────────────────────────────────────
-// Initialised on first use so the IMDS endpoint is ready before we probe it.
-// Reusing one credential + SecretClient avoids re-probing the credential chain
-// on every request (DefaultAzureCredential is expensive to construct on cold
-// paths because it iterates through ~8 credential providers).
-let _kvClient = null;
-function getKvClient() {
-  if (!_kvClient) {
-    if (!KEY_VAULT_NAME) throw new Error("KEY_VAULT_NAME is not configured.");
-    const cred = new DefaultAzureCredential();
-    _kvClient = new SecretClient(`https://${KEY_VAULT_NAME}.vault.azure.net`, cred);
-  }
-  return _kvClient;
-}
-
-// ── Key Vault secret cache (in-process TTL) ────────────────────────────────
-// Avoids a live network round-trip to Key Vault on every request.
-// TTL is short enough to pick up rotated secrets within a few minutes.
-const KV_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const _kvCache = new Map(); // secretName → { value, expiresAt }
-
-async function getKvSecret(secretName) {
-  const now = Date.now();
-  const cached = _kvCache.get(secretName);
-  if (cached && cached.expiresAt > now) {
-    return cached.value;
-  }
-  const client = getKvClient();
-  const secret = await client.getSecret(secretName);
-  if (!secret.value) throw new Error(`Key Vault secret '${secretName}' is empty.`);
-  _kvCache.set(secretName, { value: secret.value, expiresAt: now + KV_CACHE_TTL_MS });
-  return secret.value;
-}
-const REQUIRE_KEY_VAULT_SECRETS = String(process.env.REQUIRE_KEY_VAULT_SECRETS || (SAFE_ENVIRONMENT ? "true" : "false")).trim().toLowerCase() === "true";
 const LOCAL_DEV_AUTH_ENABLED = String(process.env.LOCAL_DEV_AUTH_ENABLED || "false").trim().toLowerCase() === "true";
 const LOCAL_DEV_DATA_FALLBACK_ENABLED = String(process.env.LOCAL_DEV_DATA_FALLBACK_ENABLED || "false").trim().toLowerCase() === "true";
 const LOCAL_DEV_DEFAULT_ROLE = String(process.env.LOCAL_DEV_DEFAULT_ROLE || "worker").trim().toLowerCase();
@@ -72,13 +34,6 @@ const PAYSLIP_AUTH_SECRET = String(process.env.PAYSLIP_AUTH_SECRET || "").trim()
 const PAYSLIP_AUTH_WINDOW_MINUTES = Math.max(1, Number(process.env.PAYSLIP_AUTH_WINDOW_MINUTES || 10));
 const LOGIN_RATE_LIMIT_WINDOW_MS = Math.max(1000, Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS || 15 * 60 * 1000));
 const LOGIN_RATE_LIMIT_MAX_ATTEMPTS = Math.max(1, Number(process.env.LOGIN_RATE_LIMIT_MAX_ATTEMPTS || 5));
-const AZURE_OPENAI_ENDPOINT = String(process.env.AZURE_OPENAI_ENDPOINT || "").trim();
-const AZURE_OPENAI_KEY = String(process.env.AZURE_OPENAI_KEY || "").trim();
-const AZURE_OPENAI_ENDPOINT_SECRET_NAME = String(process.env.AZURE_OPENAI_ENDPOINT_SECRET_NAME || "AzureOpenAIEndpoint").trim();
-const AZURE_OPENAI_KEY_SECRET_NAME = String(process.env.AZURE_OPENAI_KEY_SECRET_NAME || "AzureOpenAIKey").trim();
-const AZURE_OPENAI_DEPLOYMENT = String(process.env.AZURE_OPENAI_DEPLOYMENT || "").trim();
-const AZURE_OPENAI_DEPLOYMENT_SECRET_NAME = String(process.env.AZURE_OPENAI_DEPLOYMENT_SECRET_NAME || "AzureOpenAIDeployment").trim();
-const AZURE_OPENAI_API_VERSION = String(process.env.AZURE_OPENAI_API_VERSION || "2024-10-21").trim();
 const INTERNAL_HEALTH_API_KEY = String(process.env.INTERNAL_HEALTH_API_KEY || "").trim();
 const LOCAL_DEV_CORS_ORIGINS = parseCsvEnv(process.env.LOCAL_DEV_CORS_ORIGINS, SAFE_ENVIRONMENT ? [] : [
   "http://localhost:3000",
@@ -264,9 +219,7 @@ const CLEANER_STATE = {
 
 const RUNTIME_STATE_FILE = String(
   process.env.RUNTIME_STATE_FILE
-  || (IS_AZURE_APP_SERVICE
-    ? "/home/site/wwwroot/.state/runtime-state.json"
-    : path.join(__dirname, ".state", "runtime-state.json"))
+  || path.join(__dirname, ".state", "runtime-state.json")
 ).trim();
 
 function persistRuntimeState() {
@@ -401,10 +354,6 @@ if (LOCAL_DEV_AUTH_ENABLED && NODE_ENV === "production") {
   throw new Error("LOCAL_DEV_AUTH_ENABLED must be false in production.");
 }
 
-if (REQUIRE_KEY_VAULT_SECRETS && !KEY_VAULT_NAME) {
-  throw new Error("KEY_VAULT_NAME must be configured when REQUIRE_KEY_VAULT_SECRETS is enabled.");
-}
-
 let effectiveDevCookieSecret = DEV_AUTH_COOKIE_SECRET;
 if (LOCAL_DEV_AUTH_ENABLED && !effectiveDevCookieSecret) {
   effectiveDevCookieSecret = crypto.randomBytes(32).toString("hex");
@@ -435,79 +384,27 @@ function parseCsvEnv(value, defaults = []) {
   return parsed.length > 0 ? parsed : defaults;
 }
 
-async function resolveAzureOpenAIKey() {
-  if (AZURE_OPENAI_KEY) {
-    return AZURE_OPENAI_KEY;
-  }
+const OPENAI_BASE_URL = String(process.env.OPENAI_BASE_URL || "https://api.groq.com/openai/v1").trim();
+const OPENAI_API_KEY = String(process.env.OPENAI_API_KEY || "").trim();
+const OPENAI_MODEL = String(process.env.OPENAI_MODEL || "llama-3.3-70b-versatile").trim();
 
-  if (KEY_VAULT_NAME && AZURE_OPENAI_KEY_SECRET_NAME) {
-    return getKvSecret(AZURE_OPENAI_KEY_SECRET_NAME);
-  }
-
-  return "";
-}
-
-async function resolveAzureOpenAIEndpoint() {
-  if (AZURE_OPENAI_ENDPOINT) {
-    return AZURE_OPENAI_ENDPOINT;
-  }
-
-  if (KEY_VAULT_NAME && AZURE_OPENAI_ENDPOINT_SECRET_NAME) {
-    return getKvSecret(AZURE_OPENAI_ENDPOINT_SECRET_NAME);
-  }
-
-  return "";
-}
-
-async function resolveAzureOpenAIDeployment() {
-  if (AZURE_OPENAI_DEPLOYMENT) {
-    return AZURE_OPENAI_DEPLOYMENT;
-  }
-
-  if (KEY_VAULT_NAME && AZURE_OPENAI_DEPLOYMENT_SECRET_NAME) {
-    return getKvSecret(AZURE_OPENAI_DEPLOYMENT_SECRET_NAME);
-  }
-
-  return "";
-}
-
-async function getAzureOpenAISetupState() {
-  const endpoint = await resolveAzureOpenAIEndpoint();
-  const deployment = await resolveAzureOpenAIDeployment();
+function getAISetupState() {
   return {
-    configured: Boolean(endpoint && deployment),
-    endpoint,
-    deployment,
-    apiVersion: AZURE_OPENAI_API_VERSION,
-    keySource: AZURE_OPENAI_KEY ? "environment" : (KEY_VAULT_NAME && AZURE_OPENAI_KEY_SECRET_NAME ? "key-vault" : "missing"),
-    required: [
-      "AZURE_OPENAI_ENDPOINT or KEY_VAULT_NAME + AZURE_OPENAI_ENDPOINT_SECRET_NAME",
-      "AZURE_OPENAI_DEPLOYMENT or KEY_VAULT_NAME + AZURE_OPENAI_DEPLOYMENT_SECRET_NAME",
-      "AZURE_OPENAI_KEY or KEY_VAULT_NAME + AZURE_OPENAI_KEY_SECRET_NAME"
-    ]
+    configured: Boolean(OPENAI_API_KEY && OPENAI_MODEL),
+    endpoint: OPENAI_BASE_URL,
+    deployment: OPENAI_MODEL,
+    keySource: OPENAI_API_KEY ? "environment" : "missing",
+    required: ["OPENAI_API_KEY", "OPENAI_BASE_URL (default: Groq)", "OPENAI_MODEL (default: llama-3.3-70b-versatile)"]
   };
 }
 
-async function getAzureOpenAIClient() {
-  const key = await resolveAzureOpenAIKey();
-  const endpoint = await resolveAzureOpenAIEndpoint();
-  const deployment = await resolveAzureOpenAIDeployment();
-
-  if (!endpoint || !deployment || !key) {
-    throw new Error("Azure OpenAI is not configured. Set endpoint, deployment, and API key or Key Vault secret.");
+function getOpenAIClient() {
+  if (!OPENAI_API_KEY) {
+    throw new Error("AI is not configured. Set OPENAI_API_KEY and optionally OPENAI_BASE_URL.");
   }
-
-  const normalizedEndpoint = endpoint.replace(/\/$/, "");
-  const client = new OpenAI({
-    apiKey: key,
-    baseURL: `${normalizedEndpoint}/openai/deployments/${deployment}`,
-    defaultQuery: { "api-version": AZURE_OPENAI_API_VERSION },
-    defaultHeaders: { "api-key": key }
-  });
-
   return {
-    client,
-    deployment
+    client: new OpenAI({ apiKey: OPENAI_API_KEY, baseURL: OPENAI_BASE_URL }),
+    deployment: OPENAI_MODEL
   };
 }
 
@@ -787,16 +684,11 @@ function buildEasyAuthLoginUrl(next) {
 
 function buildEasyAuthLogoutUrl(next) {
   const redirectPath = normalizeReturnPath(next, "/login.html");
-  // When KV password auth is active (cookie-based), use our own logout endpoint
-  // regardless of whether we're on Azure. Easy Auth is not configured in this setup.
-  if (!IS_AZURE_APP_SERVICE || KEY_VAULT_NAME) {
-    return `/api/auth/logout?next=${encodeURIComponent(redirectPath)}`;
-  }
-  return `${EASY_AUTH_LOGOUT_PATH}?post_logout_redirect_uri=${encodeURIComponent(redirectPath)}`;
+  return `/api/auth/logout?next=${encodeURIComponent(redirectPath)}`;
 }
 
 function useSecureCookies() {
-  return IS_AZURE_APP_SERVICE || NODE_ENV === "production";
+  return NODE_ENV === "production";
 }
 
 function signCookiePayload(payload) {
@@ -840,13 +732,7 @@ function parseCookieHeader(cookieHeader) {
 }
 
 function decodeDevPrincipalCookie(req) {
-  // Cookie-based auth is used in two modes:
-  //   1. Local dev  — LOCAL_DEV_AUTH_ENABLED=true (startup throws if this is true in production)
-  //   2. KV password auth — KEY_VAULT_NAME is set; login is validated against Key Vault and a
-  //      HMAC-signed cookie is issued.  Easy Auth is NOT required in this mode.
-  // When neither mode is active the cookie is ignored entirely.
-  const cookieAuthEnabled = LOCAL_DEV_AUTH_ENABLED || Boolean(KEY_VAULT_NAME);
-  if (!cookieAuthEnabled) {
+  if (!LOCAL_DEV_AUTH_ENABLED) {
     return null;
   }
 
@@ -1047,20 +933,17 @@ function normalizeLoginPasswordPayload(rawValue) {
   throw new Error("Invalid login password payload format.");
 }
 
-async function loadLoginPasswordMapFromKeyVault() {
-  const raw = await getKvSecret(LOGIN_PASSWORD_SECRET_NAME);
-  return normalizeLoginPasswordPayload(raw);
+async function loadLoginPasswordMap() {
+  if (LOGIN_PASSWORD_MAP_JSON) {
+    return normalizeLoginPasswordPayload(LOGIN_PASSWORD_MAP_JSON);
+  }
+  return LOCAL_DEV_LOGIN_PASSWORD_MAP;
 }
 
 async function resolveLoginPassword(email) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-
-  if (KEY_VAULT_NAME) {
-    const mapFromKeyVault = await loadLoginPasswordMapFromKeyVault();
-    return mapFromKeyVault[normalizedEmail] || null;
-  }
-
-  return resolveLocalLoginPassword(normalizedEmail);
+  const map = await loadLoginPasswordMap();
+  return map[normalizedEmail] || LOCAL_DEV_LOGIN_PASSWORD || null;
 }
 
 function evaluateLocalPasswordPolicy(password) {
@@ -1160,9 +1043,15 @@ function normalizeStaffPayload(rawValue) {
   throw new Error("Invalid staff payload format.");
 }
 
-async function loadStaffPayloadFromKeyVault() {
-  const raw = await getKvSecret(STAFF_SECRET_NAME);
-  return normalizeStaffPayload(raw);
+function loadStaffPayload() {
+  if (STAFF_DIRECTORY_JSON) {
+    try {
+      return normalizeStaffPayload(STAFF_DIRECTORY_JSON);
+    } catch {
+      console.warn("[Staff] STAFF_DIRECTORY_JSON is invalid. Using in-memory staff list.");
+    }
+  }
+  return { staffList: DEV_STAFF_LIST };
 }
 
 function parseClientPrincipal(headerValue) {
@@ -2570,12 +2459,9 @@ function resolvePrincipalName(req, principal) {
 }
 
 function getRequestAuthContext(req) {
-  // Only trust the Azure Easy Auth header when running on App Service — on any other
-  // host the header is user-controllable and must not be used as an auth source.
-  const easyAuthPrincipal = IS_AZURE_APP_SERVICE
-    ? parseClientPrincipal(req.headers[CLIENT_PRINCIPAL_HEADER])
-    : null;
-  const principal = easyAuthPrincipal || decodeDevPrincipalCookie(req);
+  // Cookie-based auth is always used; the x-ms-client-principal header is not trusted
+  // outside Azure App Service so it is no longer checked.
+  const principal = decodeDevPrincipalCookie(req);
   if (!principal) {
     return {
       principal: null,
@@ -2617,15 +2503,8 @@ function getRequestAuthContext(req) {
 }
 
 async function loadStaffDirectoryForAuth() {
-  try {
-    const payload = await loadStaffPayloadFromKeyVault();
-    return (payload.staffList || []).map(mapStaffRecord);
-  } catch (error) {
-    if (LOCAL_DEV_AUTH_ENABLED && LOCAL_DEV_DATA_FALLBACK_ENABLED) {
-      return DEV_STAFF_LIST.map(mapStaffRecord);
-    }
-    throw error;
-  }
+  const payload = loadStaffPayload();
+  return (payload.staffList || []).map(mapStaffRecord);
 }
 
 async function getAuthorizedAuthContext(req) {
@@ -2801,7 +2680,7 @@ function requireInternalHealthKey(req, res, next) {
 }
 
 app.post("/api/auth/login", async (req, res) => {
-  if (!LOCAL_DEV_AUTH_ENABLED && !KEY_VAULT_NAME) {
+  if (!LOCAL_DEV_AUTH_ENABLED) {
     return res.status(403).json({ error: "Password login is disabled for this environment." });
   }
 
@@ -2888,12 +2767,6 @@ app.get("/api/auth/login", (req, res) => {
 
 app.get("/api/auth/logout", (req, res) => {
   const next = normalizeReturnPath(req.query.next, "/login.html");
-  // Use Easy Auth logout only when on Azure App Service without KV password auth
-  // (i.e. Easy Auth is the sole auth mechanism).  When KEY_VAULT_NAME is set the
-  // app uses cookie-based auth — clear the cookie and redirect locally.
-  if (IS_AZURE_APP_SERVICE && !KEY_VAULT_NAME) {
-    return res.redirect(buildEasyAuthLogoutUrl(req.query.next));
-  }
   clearDevPrincipalCookie(res);
   return res.redirect(next);
 });
@@ -2906,41 +2779,22 @@ app.get("/api/auth/dev-logout", (req, res) => {
   return res.status(410).json({ error: "Dev quick logout is permanently disabled." });
 });
 
-// Easy Auth endpoints are only provided by Azure App Service.
-// In local/dev runs, return users to the login page with a clear error message.
+// Easy Auth endpoints are not used outside Azure App Service.
+// Redirect to the local login page with a clear error message.
 app.get(EASY_AUTH_LOGIN_PATH, (req, res) => {
-  if (!IS_AZURE_APP_SERVICE) {
-    const next = normalizeReturnPath(req.query.post_login_redirect_uri, "/dashboard.html");
-    return res.redirect(`/login.html?error=azure_easy_auth_unavailable&next=${encodeURIComponent(next)}`);
-  }
-
-  return res.status(501).send("App Service Easy Auth should handle this route in Azure.");
+  const next = normalizeReturnPath(req.query.post_login_redirect_uri, "/dashboard.html");
+  return res.redirect(`/login.html?error=azure_easy_auth_unavailable&next=${encodeURIComponent(next)}`);
 });
 
 app.get(EASY_AUTH_LOGOUT_PATH, (req, res) => {
   const next = normalizeReturnPath(req.query.post_logout_redirect_uri, "/login.html");
-  // When using cookie-based KV auth (no Easy Auth), clear the cookie and redirect.
-  // This handles any stale links or redirects that still point to the Easy Auth path.
-  if (!IS_AZURE_APP_SERVICE || KEY_VAULT_NAME) {
-    clearDevPrincipalCookie(res);
-    return res.redirect(next);
-  }
-
-  return res.status(501).send("App Service Easy Auth should handle this route in Azure.");
+  clearDevPrincipalCookie(res);
+  return res.redirect(next);
 });
 
-app.get("/api/secure/staff", requireRole("owner"), async (_req, res) => {
+app.get("/api/secure/staff", requireRole("owner"), (_req, res) => {
   res.set("Cache-Control", "no-store");
-
-  try {
-    const payload = await loadStaffPayloadFromKeyVault();
-    return res.json(payload);
-  } catch (_error) {
-    console.error("Unable to load secure staff payload from Azure Key Vault.");
-    return res.status(500).json({
-      error: "Secure staff data unavailable. Configure Azure Key Vault access for this app."
-    });
-  }
+  return res.json(loadStaffPayload());
 });
 
 app.get("/api/dashboard/view", requireSession, async (req, res) => {
@@ -2963,7 +2817,7 @@ app.get("/api/dashboard/view", requireSession, async (req, res) => {
     }
 
     return res.status(503).json({
-      error: "Dashboard data unavailable. Configure Azure Key Vault access for this app."
+      error: "Dashboard data unavailable. Ensure STAFF_DIRECTORY_JSON or DEV_STAFF_LIST is populated."
     });
   }
 });
@@ -2972,7 +2826,7 @@ app.get("/api/ai/status", requireSession, async (req, res) => {
   res.set("Cache-Control", "no-store");
 
   const aiContext = getAIRequestContext(req.session);
-  const setup = await getAzureOpenAISetupState();
+  const setup = getAISetupState();
 
   return res.json({
     session: req.session,
@@ -2980,7 +2834,7 @@ app.get("/api/ai/status", requireSession, async (req, res) => {
     roleProfile: aiContext ? aiContext.roleProfile : null,
     roleKey: aiContext ? aiContext.roleKey : null,
     configured: setup.configured,
-    provider: "Azure OpenAI",
+    provider: "Groq / OpenAI-compatible",
     setup,
     connectGuide: [
       "Read the signed-in role and current dashboard KPIs.",
@@ -2994,12 +2848,12 @@ app.get("/api/ai/status", requireSession, async (req, res) => {
 
 app.get("/api/ai/health", requireSession, async (_req, res) => {
   res.set("Cache-Control", "no-store");
-  const setup = await getAzureOpenAISetupState();
+  const setup = getAISetupState();
 
   if (!setup.configured) {
     return res.json({
       connected: false,
-      message: "Azure OpenAI is not configured"
+      message: "AI is not configured. Set OPENAI_API_KEY."
     });
   }
 
@@ -3053,16 +2907,16 @@ app.post("/api/ai/role-insight", requireSession, async (req, res) => {
     return;
   }
 
-  const setup = await getAzureOpenAISetupState();
+  const setup = getAISetupState();
   if (!setup.configured) {
     return res.status(503).json({
-      error: "Azure OpenAI is not configured on this server.",
+      error: "AI is not configured on this server. Set OPENAI_API_KEY.",
       setup
     });
   }
 
   try {
-    const openAI = await getAzureOpenAIClient();
+    const openAI = getOpenAIClient();
     const prompt = buildRoleAIPrompt(req.session, aiContext.roleProfile, req.body || {});
     const response = await openAI.client.chat.completions.create({
       model: openAI.deployment,
@@ -3082,11 +2936,11 @@ app.post("/api/ai/role-insight", requireSession, async (req, res) => {
 
     const content = response.choices?.[0]?.message?.content;
     if (!content) {
-      return res.status(502).json({ error: "Azure OpenAI returned an empty response." });
+      return res.status(502).json({ error: "AI returned an empty response." });
     }
 
     return res.json({
-      provider: "Azure OpenAI",
+      provider: "Groq / OpenAI-compatible",
       role: aiContext.roleProfile,
       roleProfile: aiContext.roleProfile,
       insight: String(content).trim(),
@@ -3095,7 +2949,7 @@ app.post("/api/ai/role-insight", requireSession, async (req, res) => {
     });
   } catch (error) {
     return res.status(502).json({
-      error: "Azure OpenAI request failed.",
+      error: "AI request failed.",
       detail: String(error.message || error)
     });
   }
@@ -3115,10 +2969,10 @@ app.get("/api/ai/powerbi-summary", requireSession, async (req, res) => {
     return;
   }
 
-  const setup = await getAzureOpenAISetupState();
+  const setup = getAISetupState();
   if (!setup.configured) {
     return res.status(503).json({
-      error: "Azure OpenAI is not configured on this server.",
+      error: "AI is not configured on this server. Set OPENAI_API_KEY.",
       setup
     });
   }
@@ -3135,7 +2989,7 @@ app.get("/api/ai/powerbi-summary", requireSession, async (req, res) => {
       }, {})
     };
 
-    const openAI = await getAzureOpenAIClient();
+    const openAI = getOpenAIClient();
     const prompt = `${buildRoleAIPrompt(req.session, aiContext.roleProfile, payload)}\nReturn one short paragraph suitable for a Power BI text card.`;
     const response = await openAI.client.chat.completions.create({
       model: openAI.deployment,
@@ -3153,15 +3007,14 @@ app.get("/api/ai/powerbi-summary", requireSession, async (req, res) => {
       ]
     });
 
-    const content = response.choices?.[0]?.message?.content;
     if (!content) {
-      return res.status(502).json({ error: "Azure OpenAI returned an empty response." });
+      return res.status(502).json({ error: "AI returned an empty response." });
     }
 
     return res.json(toPowerBISummary(content, aiContext.roleProfile));
   } catch (error) {
     return res.status(502).json({
-      error: "Azure OpenAI request failed.",
+      error: "AI request failed.",
       detail: String(error.message || error)
     });
   }
@@ -3181,16 +3034,16 @@ app.post("/api/ai/powerbi-summary", requireSession, async (req, res) => {
     return;
   }
 
-  const setup = await getAzureOpenAISetupState();
+  const setup = getAISetupState();
   if (!setup.configured) {
     return res.status(503).json({
-      error: "Azure OpenAI is not configured on this server.",
+      error: "AI is not configured on this server. Set OPENAI_API_KEY.",
       setup
     });
   }
 
   try {
-    const openAI = await getAzureOpenAIClient();
+    const openAI = getOpenAIClient();
     const prompt = buildRoleAIPrompt(req.session, aiContext.roleProfile, req.body || {});
     const response = await openAI.client.chat.completions.create({
       model: openAI.deployment,
@@ -3210,16 +3063,16 @@ app.post("/api/ai/powerbi-summary", requireSession, async (req, res) => {
 
     const content = response.choices?.[0]?.message?.content;
     if (!content) {
-      return res.status(502).json({ error: "Azure OpenAI returned an empty response." });
+      return res.status(502).json({ error: "AI returned an empty response." });
     }
 
     return res.json({
-      provider: "Azure OpenAI",
+      provider: "Groq / OpenAI-compatible",
       ...toPowerBISummary(String(content).trim(), aiContext.roleProfile)
     });
   } catch (error) {
     return res.status(502).json({
-      error: "Azure OpenAI Power BI summary request failed.",
+      error: "AI Power BI summary request failed.",
       detail: String(error.message || error)
     });
   }
@@ -3790,7 +3643,7 @@ app.get("/api/profile", requireSession, async (req, res) => {
     }
 
     return res.json({
-      source: KEY_VAULT_NAME ? "keyvault" : "local-dev",
+      source: STAFF_DIRECTORY_JSON ? "environment" : "built-in",
       profile: {
         empId: employee.empId,
         name: `${employee.firstName} ${employee.lastName}`.trim(),
@@ -3850,48 +3703,18 @@ app.post("/api/employees/add", requireSession, async (req, res) => {
     return res.status(400).json({ error: "Salary must be a positive number." });
   }
 
-  if (LOCAL_DEV_AUTH_ENABLED && !KEY_VAULT_NAME) {
-    const duplicate = DEV_STAFF_LIST.find(
-      (item) => String(item.empId || "").toLowerCase() === normalizedEmployee.empId.toLowerCase() ||
-                String(item.email || "").toLowerCase() === normalizedEmployee.email
-    );
-    if (duplicate) {
-      return res.status(409).json({ error: "An employee with that EmpID or email already exists." });
-    }
-
-    DEV_STAFF_LIST.push(normalizedEmployee);
-    persistRuntimeState();
-
-    return res.json({
-      success: true,
-      message: "Employee added successfully in local development runtime state.",
-      employee: normalizedEmployee
-    });
+  const duplicate = DEV_STAFF_LIST.find(
+    (item) => String(item.empId || "").toLowerCase() === normalizedEmployee.empId.toLowerCase() ||
+              String(item.email || "").toLowerCase() === normalizedEmployee.email
+  );
+  if (duplicate) {
+    return res.status(409).json({ error: "An employee with that EmpID or email already exists." });
   }
 
-  try {
-    const client = getKvClient();
+  DEV_STAFF_LIST.push(normalizedEmployee);
+  persistRuntimeState();
 
-    const existing = await client.getSecret(STAFF_SECRET_NAME);
-    const payload = normalizeStaffPayload(existing.value);
-    const currentList = payload.staffList || [];
-
-    const duplicate = currentList.find(
-      (item) => String(item.empId || "").toLowerCase() === normalizedEmployee.empId.toLowerCase() ||
-                String(item.email || "").toLowerCase() === normalizedEmployee.email
-    );
-    if (duplicate) {
-      return res.status(409).json({ error: "An employee with that EmpID or email already exists." });
-    }
-
-    currentList.push(normalizedEmployee);
-    await client.setSecret(STAFF_SECRET_NAME, JSON.stringify({ staffList: currentList }));
-    _kvCache.delete(STAFF_SECRET_NAME);
-
-    return res.json({ success: true, message: "Employee added successfully.", employee: normalizedEmployee });
-  } catch (err) {
-    return res.status(503).json({ error: "Failed to update staff directory in Key Vault.", detail: err.message });
-  }
+  return res.json({ success: true, message: "Employee added successfully.", employee: normalizedEmployee });
 });
 
 app.put("/api/employees/:empId", requireSession, async (req, res) => {
@@ -3909,10 +3732,7 @@ app.put("/api/employees/:empId", requireSession, async (req, res) => {
   const body = req.body || {};
 
   try {
-    const client = getKvClient();
-    const existing = await client.getSecret(STAFF_SECRET_NAME);
-    const payload = normalizeStaffPayload(existing.value);
-    const currentList = payload.staffList || [];
+    const currentList = DEV_STAFF_LIST;
     const recordIndex = currentList.findIndex((item) => String(item.empId || "") === targetEmpId);
 
     if (recordIndex < 0) {
@@ -3952,12 +3772,11 @@ app.put("/api/employees/:empId", requireSession, async (req, res) => {
     }
 
     currentList[recordIndex] = merged;
-    await client.setSecret(STAFF_SECRET_NAME, JSON.stringify({ staffList: currentList }));
-    _kvCache.delete(STAFF_SECRET_NAME);
+    persistRuntimeState();
 
     return res.json({ success: true, message: "Employee updated successfully.", employee: merged });
   } catch (err) {
-    return res.status(503).json({ error: "Failed to update employee in Key Vault.", detail: err.message });
+    return res.status(503).json({ error: "Failed to update employee.", detail: err.message });
   }
 });
 
@@ -3981,19 +3800,8 @@ app.patch("/api/employees/:empId/status", requireSession, async (req, res) => {
     return res.status(400).json({ error: "Action must be deactivate or reactivate." });
   }
 
-  if (LOCAL_DEV_AUTH_ENABLED && !KEY_VAULT_NAME) {
-    return res.json({
-      success: true,
-      message: active ? "Employee reactivated in local development mode." : "Employee deactivated in local development mode.",
-      employee: { empId: targetEmpId, active }
-    });
-  }
-
   try {
-    const client = getKvClient();
-    const existing = await client.getSecret(STAFF_SECRET_NAME);
-    const payload = normalizeStaffPayload(existing.value);
-    const currentList = payload.staffList || [];
+    const currentList = DEV_STAFF_LIST;
     const recordIndex = currentList.findIndex((item) => String(item.empId || "") === targetEmpId);
 
     if (recordIndex < 0) {
@@ -4012,8 +3820,7 @@ app.patch("/api/employees/:empId/status", requireSession, async (req, res) => {
     };
 
     currentList[recordIndex] = updated;
-    await client.setSecret(STAFF_SECRET_NAME, JSON.stringify({ staffList: currentList }));
-    _kvCache.delete(STAFF_SECRET_NAME);
+    persistRuntimeState();
 
     return res.json({
       success: true,
@@ -4021,7 +3828,7 @@ app.patch("/api/employees/:empId/status", requireSession, async (req, res) => {
       employee: updated
     });
   } catch (err) {
-    return res.status(503).json({ error: "Failed to change employee status in Key Vault.", detail: err.message });
+    return res.status(503).json({ error: "Failed to change employee status.", detail: err.message });
   }
 });
 
@@ -4032,45 +3839,25 @@ app.post("/api/employees/backfill-defaults", requireSession, async (req, res) =>
     return res.status(403).json({ error: "Owner or HR Admin access required to backfill employees." });
   }
 
-  if (LOCAL_DEV_AUTH_ENABLED && !KEY_VAULT_NAME) {
-    const updatedCount = DEV_STAFF_LIST.filter((item) => {
-      const normalized = applyDefaultStaffMetadata(item);
-      return normalized.employmentType !== item.employmentType || normalized.startDate !== item.startDate || normalized.managerName !== item.managerName;
-    }).length;
-    return res.json({ success: true, updatedCount, message: "Local development sample metadata backfill simulated." });
-  }
-
-  try {
-    const client = getKvClient();
-    const existing = await client.getSecret(STAFF_SECRET_NAME);
-    const payload = normalizeStaffPayload(existing.value);
-    const currentList = payload.staffList || [];
-
-    let updatedCount = 0;
-    const normalizedList = currentList.map((item) => {
-      const normalized = applyDefaultStaffMetadata(item);
-      if (
-        normalized.employmentType !== item.employmentType ||
-        normalized.startDate !== item.startDate ||
-        normalized.managerName !== item.managerName
-      ) {
-        updatedCount += 1;
-      }
-      return normalized;
-    });
-
-    if (updatedCount > 0) {
-      await client.setSecret(STAFF_SECRET_NAME, JSON.stringify({ staffList: normalizedList }));
-      _kvCache.delete(STAFF_SECRET_NAME);
+  let updatedCount = 0;
+  DEV_STAFF_LIST.forEach((item, index) => {
+    const normalized = applyDefaultStaffMetadata(item);
+    if (
+      normalized.employmentType !== item.employmentType ||
+      normalized.startDate !== item.startDate ||
+      normalized.managerName !== item.managerName
+    ) {
+      DEV_STAFF_LIST[index] = normalized;
+      updatedCount += 1;
     }
+  });
 
-    return res.json({ success: true, updatedCount, message: updatedCount > 0 ? "Legacy employee records normalized." : "Employee records already normalized." });
-  } catch (err) {
-    return res.status(503).json({ error: "Failed to backfill employee metadata in Key Vault.", detail: err.message });
-  }
+  if (updatedCount > 0) persistRuntimeState();
+
+  return res.json({ success: true, updatedCount, message: updatedCount > 0 ? "Employee records normalized." : "Employee records already normalized." });
 });
 
-app.get("/api/secure/health", requireSession, async (req, res) => {
+app.get("/api/secure/health", requireSession, (req, res) => {
   res.set("Cache-Control", "no-store");
 
   const segment = getRoleSegment(req.session);
@@ -4078,51 +3865,26 @@ app.get("/api/secure/health", requireSession, async (req, res) => {
     return res.status(403).json({ error: "Manager or IT Support access required." });
   }
 
-  const report = {
-    status: "ok",
-    keyVaultConfigured: Boolean(KEY_VAULT_NAME),
-    keyVaultReachable: false,
-    loginSecretName: LOGIN_PASSWORD_SECRET_NAME,
-    loginCredentialsReachable: false,
-    source: "none"
-  };
+  const staffLoaded = DEV_STAFF_LIST.length > 0;
+  const loginMapLoaded = Boolean(LOGIN_PASSWORD_MAP_JSON || Object.keys(LOCAL_DEV_LOGIN_PASSWORD_MAP).length || LOCAL_DEV_LOGIN_PASSWORD);
 
-  try {
-    await loadStaffPayloadFromKeyVault();
-    await loadLoginPasswordMapFromKeyVault();
-    report.keyVaultReachable = true;
-    report.loginCredentialsReachable = true;
-    report.source = "keyvault";
-    return res.json(report);
-  } catch (_keyVaultError) {
-    report.status = "error";
-    report.source = "unavailable";
-    return res.status(503).json(report);
-  }
+  return res.json({
+    status: "ok",
+    dataSource: STAFF_DIRECTORY_JSON ? "environment" : "built-in",
+    staffLoaded,
+    loginCredentialsAvailable: loginMapLoaded,
+    aiConfigured: Boolean(OPENAI_API_KEY)
+  });
 });
 
-app.get("/api/internal/health", requireInternalHealthKey, async (_req, res) => {
+app.get("/api/internal/health", requireInternalHealthKey, (_req, res) => {
   res.set("Cache-Control", "no-store");
-  const report = {
+  return res.json({
     status: "ok",
-    keyVaultConfigured: Boolean(KEY_VAULT_NAME),
-    keyVaultReachable: false,
-    loginCredentialsReachable: false,
-    source: "none"
-  };
-
-  try {
-    await loadStaffPayloadFromKeyVault();
-    await loadLoginPasswordMapFromKeyVault();
-    report.keyVaultReachable = true;
-    report.loginCredentialsReachable = true;
-    report.source = "keyvault";
-    return res.json(report);
-  } catch {
-    report.status = "error";
-    report.source = "unavailable";
-    return res.status(503).json(report);
-  }
+    dataSource: STAFF_DIRECTORY_JSON ? "environment" : "built-in",
+    staffCount: DEV_STAFF_LIST.length,
+    aiConfigured: Boolean(OPENAI_API_KEY)
+  });
 });
 
 PROTECTED_PAGE_FILES.forEach((fileName) => {

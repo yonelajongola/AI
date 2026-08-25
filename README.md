@@ -24,6 +24,36 @@ npm start
 
 Then open: http://localhost:8000/
 
+## Free Azure preview
+
+Use the dedicated preview script to deploy only the dashboard to an Azure App
+Service F1 plan. It intentionally does **not** provision Azure OpenAI, Key
+Vault, SQL, Storage, Application Insights, Defender, or Log Analytics, because
+those services can incur charges. The result is a public UI preview; it does
+not include the Key Vault-backed staff records, sign-in flow, database, backups,
+or AI features.
+
+```bash
+cd /workspaces/AI
+bash scripts/deploy-free-preview.sh
+```
+
+The script requires an Azure sign-in and creates a resource group, F1 Linux App
+Service plan, and web app only. App Service F1 has 60 shared CPU minutes/day,
+1 GB storage, no SLA, and is intended for trials and learning—not production.
+You are responsible for keeping within any Azure free allowance. Delete the
+resource group when finished:
+
+```bash
+az group delete --name foodiebar-free-rg --yes --no-wait
+```
+
+For a unique app name or another supported region:
+
+```bash
+APP_NAME=foodiebar-preview-12345 LOCATION=eastus bash scripts/deploy-free-preview.sh
+```
+
 For local development with the checked-in `.env.local` file:
 
 ```bash

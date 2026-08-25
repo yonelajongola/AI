@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: foodiebar-dashboard
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: development
+      - key: PORT
+        value: 8000
+      - key: REQUIRE_KEY_VAULT_SECRETS
+        value: false
+      - key: LOCAL_DEV_AUTH_ENABLED
+        value: true
+      - key: LOCAL_DEV_DATA_FALLBACK_ENABLED
+        value: true
+      - key: LOCAL_DEV_LOGIN_EMAIL
+        value: nia.moyo@foodiebar.example
+      - key: LOCAL_DEV_LOGIN_PASSWORD
+        value: FoodieBar@123
+      - key: DEV_AUTH_COOKIE_SECRET
+        generateValue: true
+      - key: PAYSLIP_AUTH_SECRET
+        generateValue: true
+      - key: INTERNAL_HEALTH_API_KEY
+        generateValue: true
+      - key: LOCAL_DEV_PASSWORD_MIN_LENGTH
+        value: 8
+      - key: LOCAL_DEV_PASSWORD_REQUIRE_UPPER
+        value: true
+      - key: LOCAL_DEV_PASSWORD_REQUIRE_LOWER
+        value: true
+      - key: LOCAL_DEV_PASSWORD_REQUIRE_DIGIT
+        value: true
+      - key: LOCAL_DEV_PASSWORD_REQUIRE_SPECIAL
+        value: true

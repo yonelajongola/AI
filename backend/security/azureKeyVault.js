@@ -1,12 +1,8 @@
-// Azure Key Vault integration
-const { DefaultAzureCredential } = require('@azure/identity');
-const { SecretClient } = require('@azure/keyvault-secrets');
-
-const KEY_VAULT_URL = process.env.AZURE_KEY_VAULT_URL;
-
-function getKeyVaultClient() {
-  const credential = new DefaultAzureCredential();
-  return new SecretClient(KEY_VAULT_URL, credential);
+// Secrets are read directly from environment variables
+function getSecret(name) {
+  const value = process.env[name];
+  if (!value) throw new Error(`Secret '${name}' is not set in environment variables.`);
+  return value;
 }
 
-module.exports = { getKeyVaultClient };
+module.exports = { getSecret };

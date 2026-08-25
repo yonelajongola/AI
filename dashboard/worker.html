@@ -32,7 +32,36 @@
     .rbadge{background:var(--gold-bg);border:1px solid rgba(195,135,58,0.28);color:var(--gold);font-size:0.68rem;font-weight:700;padding:5px 14px;border-radius:999px;letter-spacing:0.08em;text-transform:uppercase;}
     .slcr{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-family:var(--font);font-size:0.82rem;padding:8px 12px;cursor:pointer;outline:none;}
     .slcr:focus{border-color:var(--gold);}
-    .cmd{display:flex;align-items:center;gap:10px;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:22px;flex-wrap:wrap;}
+    .robot-chef{position:relative;display:grid;grid-template-columns:minmax(250px,.85fr) minmax(360px,1.4fr);gap:28px;align-items:center;padding:26px 30px;margin-bottom:22px;overflow:hidden;background:linear-gradient(125deg,rgba(24,16,8,.98),rgba(12,9,6,.96));border:1px solid var(--border-hi);border-radius:18px;box-shadow:var(--shadow);}
+    .robot-chef::before{content:"";position:absolute;width:360px;height:360px;right:-130px;top:-190px;border-radius:50%;background:radial-gradient(circle,rgba(201,139,62,.19),transparent 68%);pointer-events:none;}
+    .robot-visual{position:relative;display:flex;align-items:center;justify-content:center;min-height:205px;border:1px solid rgba(201,139,62,.12);border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(201,139,62,.12),transparent 56%),linear-gradient(rgba(201,139,62,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(201,139,62,.025) 1px,transparent 1px);background-size:auto,22px 22px,22px 22px;}
+    .robot-unit{position:relative;width:142px;height:178px;filter:drop-shadow(0 16px 20px rgba(0,0,0,.42));}
+    .chef-hat{position:absolute;z-index:3;left:31px;top:0;width:80px;height:48px;border-radius:36px 36px 12px 12px;background:linear-gradient(145deg,#f2e8d5,#bcae98);box-shadow:inset 0 -7px 0 rgba(70,55,38,.16);}
+    .chef-hat::before,.chef-hat::after{content:"";position:absolute;top:-9px;width:40px;height:40px;border-radius:50%;background:#e7dcc8;}
+    .chef-hat::before{left:2px}.chef-hat::after{right:2px}
+    .robot-head{position:absolute;z-index:4;left:25px;top:39px;width:92px;height:66px;border:2px solid #b67b34;border-radius:22px 22px 28px 28px;background:linear-gradient(145deg,#4d453a,#1b1814 62%);box-shadow:inset 0 0 16px rgba(201,139,62,.16);}
+    .robot-face{position:absolute;inset:15px 13px 17px;border:1px solid rgba(201,139,62,.3);border-radius:13px;background:#080705;}
+    .robot-eyes{position:absolute;left:17px;right:17px;top:12px;display:flex;justify-content:space-between;}
+    .robot-eye{width:8px;height:8px;border-radius:50%;background:#78e2ab;box-shadow:0 0 10px rgba(120,226,171,.8);}
+    .robot-mouth{position:absolute;left:50%;bottom:8px;width:24px;height:3px;transform:translateX(-50%);border-radius:4px;background:rgba(201,139,62,.8);}
+    .robot-neck{position:absolute;left:59px;top:99px;width:24px;height:18px;background:#9c6a32;}
+    .robot-body{position:absolute;z-index:2;left:18px;top:110px;width:106px;height:68px;border:2px solid rgba(201,139,62,.7);border-radius:26px 26px 14px 14px;background:linear-gradient(145deg,#3d362d,#15120e);}
+    .robot-body::before{content:"S-01";position:absolute;left:50%;top:19px;transform:translateX(-50%);font:600 10px var(--mono);letter-spacing:.14em;color:var(--gold);}
+    .robot-body::after{content:"";position:absolute;left:50%;bottom:13px;width:28px;height:4px;transform:translateX(-50%);border-radius:4px;background:var(--green);box-shadow:0 0 9px rgba(45,140,90,.65);}
+    .robot-arm{position:absolute;z-index:1;top:120px;width:22px;height:58px;border:2px solid rgba(201,139,62,.48);border-radius:14px;background:#28231d;}
+    .robot-arm.left{left:4px;transform:rotate(16deg)}.robot-arm.right{right:4px;transform:rotate(-16deg)}
+    .robot-copy{position:relative;z-index:1;}
+    .robot-kicker{display:flex;align-items:center;gap:9px;margin-bottom:7px;color:#75d7a6;font:600 .66rem var(--mono);letter-spacing:.14em;text-transform:uppercase;}
+    .robot-kicker .pulse{width:7px;height:7px;}
+    .robot-title{margin:0;font-family:var(--serif);font-size:clamp(2rem,3.5vw,3.25rem);font-weight:600;line-height:.95;letter-spacing:-.03em;}
+    .robot-title em{display:block;color:var(--gold);font-weight:500;}
+    .robot-desc{max-width:650px;margin:13px 0 19px;color:var(--ink-dim);font-size:.83rem;line-height:1.65;}
+    .robot-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:18px;}
+    .robot-stat{padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.025);}
+    .robot-stat-label{display:block;margin-bottom:4px;color:var(--muted);font-size:.58rem;letter-spacing:.13em;text-transform:uppercase;}
+    .robot-stat-value{display:block;color:var(--ink);font:500 .75rem var(--mono);}
+    .robot-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+    .cmd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
     .live-dot{display:flex;align-items:center;gap:7px;font-size:0.72rem;font-family:var(--mono);color:var(--muted);}
     .pulse{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s ease-out infinite;}
     @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(45,140,90,0.6);}60%{box-shadow:0 0 0 8px rgba(45,140,90,0);}}
@@ -79,7 +108,8 @@
     .tbl tbody tr:last-child td{border-bottom:none;}
     .tbl tbody tr:hover td{background:rgba(201,169,110,0.04);}
     @media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr);}.gr2{grid-template-columns:1fr;}.gr3{grid-template-columns:1fr 1fr;}}
-    @media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr);}.gr3{grid-template-columns:1fr;}}
+    @media(max-width:820px){.robot-chef{grid-template-columns:1fr;padding:22px}.robot-visual{min-height:190px}.robot-copy{text-align:center}.robot-kicker,.robot-actions{justify-content:center}.robot-desc{margin-left:auto;margin-right:auto}}
+    @media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr);}.gr3{grid-template-columns:1fr;}.robot-stats{grid-template-columns:1fr}.clock{width:100%;margin:4px 0 0;text-align:center}}
     @media(max-width:440px){.kpis{grid-template-columns:1fr;}}
   </style>
 </head>
@@ -97,12 +127,38 @@
         <button id="refreshHdrBtn" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--muted);width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;">&#8635;</button>
       </div>
     </header>
-    <div class="cmd">
-      <div class="live-dot"><span class="pulse"></span><span>Active</span></div>
-      <div class="sep"></div>
-      <button class="btn btn-gold" id="refreshBtn">&#8635; Refresh</button>
-      <span class="clock" id="pageClock">--:--:--</span>
-    </div>
+    <section class="robot-chef" aria-labelledby="robotChefTitle">
+      <div class="robot-visual" aria-hidden="true">
+        <div class="robot-unit">
+          <div class="chef-hat"></div>
+          <div class="robot-head">
+            <div class="robot-face">
+              <div class="robot-eyes"><span class="robot-eye"></span><span class="robot-eye"></span></div>
+              <span class="robot-mouth"></span>
+            </div>
+          </div>
+          <div class="robot-neck"></div>
+          <div class="robot-arm left"></div>
+          <div class="robot-arm right"></div>
+          <div class="robot-body"></div>
+        </div>
+      </div>
+      <div class="robot-copy">
+        <div class="robot-kicker"><span class="pulse"></span>Unit online &middot; Service mode</div>
+        <h1 class="robot-title" id="robotChefTitle">Senior Robotic <em>Chef S-01</em></h1>
+        <p class="robot-desc">Autonomous kitchen lead coordinating preparation timing, food-quality checks, and station handoffs throughout the active service.</p>
+        <div class="robot-stats" aria-label="Robotic chef telemetry">
+          <div class="robot-stat"><span class="robot-stat-label">Current Task</span><span class="robot-stat-value">Order #0842</span></div>
+          <div class="robot-stat"><span class="robot-stat-label">Core Temp</span><span class="robot-stat-value">42.8&deg;C / Normal</span></div>
+          <div class="robot-stat"><span class="robot-stat-label">Precision</span><span class="robot-stat-value">99.4%</span></div>
+        </div>
+        <div class="robot-actions cmd">
+          <button class="btn btn-gold" id="refreshBtn">&#8635; Sync Chef</button>
+          <button class="btn btn-ghost" type="button" id="diagnosticsBtn">View Diagnostics</button>
+          <span class="clock" id="pageClock">--:--:--</span>
+        </div>
+      </div>
+    </section>
     <div class="kpis">
       <div class="kpi">
         <div class="kpi-bar" style="background:var(--green);"></div>
@@ -178,7 +234,7 @@
       </div>
     </div>
     <div class="gr2">
-      <div class="card">
+      <div class="card" id="diagnosticsPanel">
         <div class="ch"><div><div class="ct">Active Order Queue</div><div class="cs">Next up in kitchen</div></div></div>
         <div style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Order</th><th>Table</th><th>Items</th><th>Priority</th></tr></thead><tbody id="orderBody">
           <tr><td>#0842</td><td>T-04</td><td>Lamb shank x2, Salad x1</td><td><span class="pill pr">High</span></td></tr>

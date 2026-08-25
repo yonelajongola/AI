@@ -1,10 +1,19 @@
-// Azure Blob Storage integration
-const { BlobServiceClient } = require('@azure/storage-blob');
+// File storage via Supabase Storage (replaces Azure Blob Storage)
+const { supabase } = require('./supabase');
 
-const AZURE_STORAGE_CONNECTION_STRING = process.env.AZURE_STORAGE_CONNECTION_STRING;
-
-function getBlobServiceClient() {
-  return BlobServiceClient.fromConnectionString(AZURE_STORAGE_CONNECTION_STRING);
+async function uploadBackup(filename, buffer) {
+  const { error } = await supabase.storage
+    .from('backups')
+    .upload(filename, buffer, { upsert: true });
+  if (error) throw error;
 }
 
-module.exports = { getBlobServiceClient };
+async function downloadBackup(filename) {
+  const { data, error } = await supabase.storage
+    .from('backups')
+    .download(filename);
+  if (error) throw error;
+  return data;
+}
+
+module.exports = { uploadBackup, downloadBackup };
